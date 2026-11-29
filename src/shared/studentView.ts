@@ -52,7 +52,7 @@ export function buildStudentView(data: AppData, rt: Pick<Runtime, 'timer' | 'sea
     t.shown && t.status !== 'idle'
       ? { status: t.status, durationMs: t.durationMs, endAt: t.endAt, remainingMs: t.remainingMs, activity: t.activity, mode: t.mode }
       : null;
-  // 학생용 위젯: 시계·교시·날씨·급식·시간표·알림장만 (구글 캘린더·개인 일정·메모는 보내지 않음)
+  // 학생용 위젯: 시계·교시·날씨·급식·시간표·공지사항만 (구글 캘린더·개인 일정·메모는 보내지 않음)
   void now;
   const w = data.widget;
   const widget =

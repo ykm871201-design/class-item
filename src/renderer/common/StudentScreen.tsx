@@ -280,7 +280,7 @@ function StudentWidget({ view, w }: { view: StudentView; w: StudentWidgetView })
             )}
             {on('notice') && (
               <section className="sw-card sw-notice" data-sw-card="notice">
-                <div className="sw-head">알림장</div>
+                <div className="sw-head">공지사항</div>
                 <div className="sw-notice-text" data-testid="sw-notice">{w.notice || '오늘도 즐거운 하루!'}</div>
               </section>
             )}

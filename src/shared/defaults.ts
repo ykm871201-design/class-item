@@ -77,7 +77,7 @@ export const STUDENT_CARDS: { id: StudentCardId; name: string }[] = [
   { id: 'meal', name: '급식' },
   { id: 'week', name: '이번 주 시간표' },
   { id: 'today', name: '오늘 시간표' },
-  { id: 'notice', name: '알림장' },
+  { id: 'notice', name: '공지사항' },
 ];
 
 export const MEMO_COLORS = ['#fff3a8', '#ffd6e0', '#d3e9ff', '#d8f5c9', '#ece0ff', '#ffe2c2'];

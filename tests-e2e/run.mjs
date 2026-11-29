@@ -746,7 +746,9 @@ await check('바탕화면 위젯: 구글 캘린더(iCal) 연결 → 달력·일�
   await ww.fill('[data-testid=todo-input]', '교과서 신청');
   await ww.press('[data-testid=todo-input]', 'Enter');
   await until(async () => (await ww.textContent('[data-card=agenda]')).includes('교과서 신청'), 3000, '할 일 추가 안 됨');
-  assert((await ww.textContent('[data-card=agenda]')).includes('학년 협의회'), '이번 주 일정 정리에 구글 일정이 없음');
+  // 시험 일정 ‘학년 협의회’는 내일이라, 일요일에는 다음 주(월~일 기준)로 넘어가 이번 주 목록에 없는 것이 맞다
+  if (new Date().getDay() !== 0) assert((await ww.textContent('[data-card=agenda]')).includes('학년 협의회'), '이번 주 일정 정리에 구글 일정이 없음');
+  else assert(!(await ww.textContent('[data-card=agenda]')).includes('학년 협의회'), '일요일인데 다음 주 일정이 이번 주에 보임');
   // 메모: 제목과 본문을 연달아 고쳐도 둘 다 저장
   await ww.fill('.memo .memo-title >> nth=0', '준비물');
   await ww.fill('.memo .memo-text >> nth=0', '리코더, 색연필');
@@ -770,11 +772,12 @@ await check('바탕화면 위젯: 구글 캘린더(iCal) 연결 → 달력·일�
 
 await check('학생용 위젯: 큰 시계 → 칠판 → 칠판+타이머 → 닫으면 칠판, 시계로 되돌리기 · 구글 일정 없음', async () => {
   await teacher.fill('[data-testid=student-notice]', '내일 준비물: 리코더');
-  await teacher.click('[data-testid=student-widget-show]'); // 입력칸을 벗어나며 알림장 저장
+  await teacher.click('[data-testid=student-widget-show]'); // 입력칸을 벗어나며 공지사항 저장
   const sw = await studentWin(app);
   await sw.waitForSelector('[data-testid=student-widget][data-main=clock]', { timeout: 5000 });
   await sw.waitForSelector('[data-testid=sw-clock]');
-  await until(async () => (await sw.textContent('[data-testid=sw-notice]')).includes('리코더'), 3000, '알림장이 보이지 않음');
+  await until(async () => (await sw.textContent('[data-testid=sw-notice]')).includes('리코더'), 3000, '공지사항이 보이지 않음');
+  assert((await sw.textContent('[data-sw-card=notice] .sw-head')) === '공지사항', '칸 제목이 공지사항이 아님');
   assert((await sw.textContent('[data-testid=sw-meal]')).includes('귀리밥'), '학생 위젯에 급식 없음');
   const all = await sw.textContent('[data-testid=student-widget]');
   assert(!all.includes('공문 제출') && !all.includes('개인 병원') && !all.includes('학부모 상담'), '학생 위젯에 구글·내 일정이 보임');
@@ -867,7 +870,8 @@ await check('긴 과목 이름도 잘리지 않음 (학생 위젯 오늘·이번
     );
   await dispatch(app, { type: 'student/base', base: 'widget', main: 'clock' });
   const sw = await studentWin(app);
-  await sw.waitForSelector('[data-sw-card=today] [data-fit-text]');
+  // 주말에는 ‘오늘 시간표’가 ‘주말입니다’로 바뀌므로 이번 주 시간표 칸으로 기다린다
+  await sw.waitForSelector('[data-sw-card=week] [data-fit-text]');
   await sleep(500);
   const rs = await check(sw);
   const bad = rs.filter((r) => !r.ok);

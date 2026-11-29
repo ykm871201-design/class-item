@@ -358,7 +358,7 @@ function StudentWidgetSettings() {
         학생용 위젯 <span className="hint">학생 화면(TV)에 띄우는 위젯</span>
       </h2>
       <p className="small" style={{ marginTop: 0 }}>
-        왼쪽 큰 칸에 평소에는 <b>큰 시계와 지금 교시</b>가 보이고, 타이머나 칠판을 띄우면 그 자리에 <b>타이머 / 칠판 / 칠판+타이머</b>가 대신 뜹니다. 오른쪽에는 달력(공휴일만, 구글 캘린더는 보이지 않음)·날씨·급식·이번 주 시간표, 아래에는 오늘 시간표와 알림장이 보입니다.
+        왼쪽 큰 칸에 평소에는 <b>큰 시계와 지금 교시</b>가 보이고, 타이머나 칠판을 띄우면 그 자리에 <b>타이머 / 칠판 / 칠판+타이머</b>가 대신 뜹니다. 오른쪽에는 달력(공휴일만, 구글 캘린더는 보이지 않음)·날씨·급식·이번 주 시간표, 아래에는 오늘 시간표와 공지사항이 보입니다.
       </p>
       <div className="row">
         <button className="btn primary big" onClick={() => act('student/base', { base: 'widget', main: 'clock' }, '학생 화면에 학생용 위젯을 띄웠습니다.')} data-testid="student-widget-show">
@@ -398,8 +398,8 @@ function StudentWidgetSettings() {
         끄면 학생 화면 모니터에서 다른 프로그램(PPT, 동영상 등)을 열 때 그 창이 위젯 위로 올라옵니다. 단, 타이머가 진행 중인 동안에만 맨 위에 표시하고, 끝나면(끝난 화면이 남아 있어도) 다시 이 설정을 따릅니다. 위젯이 아닌 칠판·자리 배치 등은 ‘설정’ 탭의 맨 위 표시 설정을 따릅니다.
       </p>
       <div className="col" style={{ marginTop: 10 }}>
-        <span className="field-label">알림장 (학생 위젯 아래쪽에 보임)</span>
-        <textarea rows={3} value={notice} maxLength={1000} placeholder={'예: 내일 준비물 - 리코더, 색연필\n수요일 현장체험학습 동의서 제출'} onChange={(e) => setNotice(e.target.value)} onBlur={() => notice !== w.studentNotice && act('widget/update', { patch: { studentNotice: notice } }, '알림장을 저장했습니다.')} data-testid="student-notice" />
+        <span className="field-label">공지사항 (학생 위젯 아래쪽에 보임)</span>
+        <textarea rows={3} value={notice} maxLength={1000} placeholder={'예: 내일 준비물 - 리코더, 색연필\n수요일 현장체험학습 동의서 제출'} onChange={(e) => setNotice(e.target.value)} onBlur={() => notice !== w.studentNotice && act('widget/update', { patch: { studentNotice: notice } }, '공지사항을 저장했습니다.')} data-testid="student-notice" />
       </div>
     </div>
   );
