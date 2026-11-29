@@ -567,13 +567,18 @@ await check('학생 위젯의 맨 위 표시는 위젯 설정을 따로 따름 (
   await new Promise((r) => setTimeout(r, 300));
   const calls = await app.evaluate(() => globalThis.__topCalls.slice());
   assert(calls.length === 0 && !(await swInfo(app)).top, '일반 창인데 맨 위 설정 호출이 반복됨: ' + JSON.stringify(calls));
-  // 타이머는 진행 중에만 맨 위, 끝나면(끝난 화면이 남아 있어도) 설정대로 일반 창
+  // 위젯 체크가 꺼져 있으면 칠판+타이머·전체 타이머를 시작해도 맨 위로 올라가지 않음 (끝난 뒤에도)
   await dispatch(app, { type: 'timer/start', durationSec: 2, activity: '', sound: 'none', volume: 0, mode: 'split', warnFrom: 0 });
   await new Promise((r) => setTimeout(r, 300));
-  assert((await swInfo(app)).top, '타이머 진행 중인데 맨 위가 아님');
+  assert(!(await swInfo(app)).top, '위젯 체크를 껐는데 칠판+타이머 시작으로 맨 위가 됨');
+  await dispatch(app, { type: 'timer/setMode', mode: 'full' });
+  await dispatch(app, { type: 'timer/pause' });
+  await dispatch(app, { type: 'timer/resume' });
   await new Promise((r) => setTimeout(r, 2500));
   const fin = await app.evaluate(() => globalThis.__ct.ctl.rt.timer.status);
-  assert(fin === 'finished' && !(await swInfo(app)).top, `타이머가 끝났는데 계속 맨 위 (${fin})`);
+  assert(fin === 'finished' && !(await swInfo(app)).top, `위젯 체크를 껐는데 맨 위 (${fin})`);
+  const calls2 = await app.evaluate(() => globalThis.__topCalls.slice());
+  assert(calls2.length === 0, '위젯 체크를 껐는데 타이머 동안 맨 위 설정 호출: ' + JSON.stringify(calls2));
   await dispatch(app, { type: 'timer/close' });
   await app.evaluate(() => {
     const w = globalThis.__ct.student.win;

@@ -190,12 +190,13 @@ class StudentWindow {
    * 맨 위 표시 결정.
    * - 설정 '학생 화면을 다른 창보다 위에 표시'(기본 켜짐)가 켜져 있으면 학생 화면이 보이는 동안 항상 맨 위
    * - 설정이 꺼져 있어도 타이머가 진행 중(일시정지 포함)이면 맨 위 (끝나거나 닫으면 원래대로)
-   * - 학생용 위젯을 띄운 동안에는 위젯 설정 '다른 창보다 항상 위에 표시'를 따른다
+   * - 학생용 위젯을 띄운 동안에는 위젯 설정 '다른 창보다 항상 위에 표시'만 따른다
+   *   (꺼 두면 위젯 안에서 타이머·칠판을 띄워도 맨 위로 올리지 않음)
    * - 미리보기 창(교사용 모니터에서 시험)은 맨 위로 올리지 않는다
    */
   private wantTop(w: BrowserWindow): boolean {
-    const pref = ctl.data.studentBase === 'widget' ? ctl.data.widget.studentOnTop : ctl.data.settings.studentAlwaysOnTop;
-    return (this.topmost || pref) && this.mode === 'display' && w.isVisible() && !w.isMinimized();
+    const want = ctl.data.studentBase === 'widget' ? ctl.data.widget.studentOnTop : this.topmost || ctl.data.settings.studentAlwaysOnTop;
+    return want && this.mode === 'display' && w.isVisible() && !w.isMinimized();
   }
 
   applyTopmost(timerOn: boolean): void {
