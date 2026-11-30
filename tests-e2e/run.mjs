@@ -580,6 +580,17 @@ await check('학생 위젯의 맨 위 표시는 위젯 설정을 따로 따름 (
   const calls2 = await app.evaluate(() => globalThis.__topCalls.slice());
   assert(calls2.length === 0, '위젯 체크를 껐는데 타이머 동안 맨 위 설정 호출: ' + JSON.stringify(calls2));
   await dispatch(app, { type: 'timer/close' });
+  // 예약 타이머 시작 순간에는 다른 창 앞으로 한 번 올림 (잠깐 맨 위 → 바로 해제), 이후에는 고정하지 않음
+  await app.evaluate(() => (globalThis.__topCalls = []));
+  await app.evaluate(() => {
+    const c = globalThis.__ct.ctl;
+    c.fireSchedule({ id: 'e2e-raise', name: '쉬는 시간', enabled: true, time: '00:00', durationSec: 60, repeat: 'once', date: '', days: [], activity: '쉬는 시간', sound: 'none', volume: 0, displayMode: 'split', warnFrom: 0, createdAt: 0 }, 'e2e-raise@1');
+    c.changed(false);
+  });
+  await new Promise((r) => setTimeout(r, 500));
+  const raise = await app.evaluate(() => globalThis.__topCalls.slice());
+  assert(JSON.stringify(raise) === '[true,false]' && !(await swInfo(app)).top, '예약 시작 때 한 번 올리기: ' + JSON.stringify(raise));
+  await dispatch(app, { type: 'timer/close' });
   await app.evaluate(() => {
     const w = globalThis.__ct.student.win;
     w.setAlwaysOnTop = w.__origTop;

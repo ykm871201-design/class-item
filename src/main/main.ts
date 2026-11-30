@@ -215,6 +215,23 @@ class StudentWindow {
     }
   }
 
+  /**
+   * 예약 타이머가 시작되는 순간: 맨 위 고정이 꺼져 있어도 다른 창들 앞으로 한 번 올린다.
+   * 잠깐 맨 위로 올렸다가 바로 해제 — Windows는 해제할 때 그 창을 일반 창들 중 맨 앞에 두므로
+   * 시작 순간에는 보이고, 그 뒤에 다른 창을 열면 그 창이 위로 올라올 수 있다. 포커스는 빼앗지 않는다.
+   */
+  raiseOnce(): void {
+    const w = this.win;
+    if (!w || w.isDestroyed() || !w.isVisible() || this.mode !== 'display') return;
+    if (this.wantTop(w)) return; // 이미 맨 위 고정 대상
+    w.setAlwaysOnTop(true, 'screen-saver');
+    w.moveTop();
+    setTimeout(() => {
+      if (!w.isDestroyed() && w.isAlwaysOnTop() && !this.wantTop(w)) w.setAlwaysOnTop(false);
+    }, 200);
+    diag('예약 타이머 시작 → 학생 화면을 다른 창 앞으로 한 번 올림 (맨 위 고정 아님)');
+  }
+
   /** 상태가 바뀔 때(위젯 ↔ 다른 화면, 위젯 설정 변경) 맨 위 여부가 달라졌을 때만 다시 적용 */
   syncTopmost(): void {
     const w = this.win;
@@ -429,7 +446,11 @@ function init(): void {
       return store.flush();
     },
     // 학생 창은 키보드 입력이 필요 없으므로 항상 포커스를 빼앗지 않고 표시한다
-    showStudent: () => student.show(true),
+    showStudent: (o) => {
+      const ok = student.show(true);
+      if (ok && o.reason === 'schedule') student.raiseOnce();
+      return ok;
+    },
     hideStudent: () => student.hide(),
     applyTopmost: (on) => student.applyTopmost(on),
     playSound: (p) => {
