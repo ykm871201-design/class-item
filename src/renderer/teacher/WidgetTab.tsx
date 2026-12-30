@@ -376,6 +376,17 @@ function StudentWidgetSettings() {
           </button>
         )}
       </div>
+      <div className="row" style={{ marginTop: 10 }}>
+        <span className="field-label">학생 위젯 테마</span>
+        <div className="seg" role="group" aria-label="학생 위젯 테마">
+          {(['default', 'winter'] as const).map((theme) => (
+            <button key={theme} className={w.studentTheme === theme ? 'on' : ''} aria-pressed={w.studentTheme === theme}
+              onClick={() => act('widget/update', { patch: { studentTheme: theme } })}>
+              {theme === 'winter' ? '겨울 · 크리스마스' : '기본'}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="row" style={{ marginTop: 10 }} data-testid="student-cards">
         <span className="field-label">보일 칸</span>
         <label className="inline" title="타이머·칠판이 뜨는 자리라 끌 수 없습니다">

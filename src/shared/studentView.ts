@@ -59,6 +59,7 @@ export function buildStudentView(data: AppData, rt: Pick<Runtime, 'timer' | 'sea
     data.studentBase === 'widget'
       ? {
           main: data.studentWidgetMain,
+          theme: w.studentTheme,
           periods: { ...w.periods },
           timetable: w.timetable.map((d) => d.slice(0, w.periods.count)),
           weather: rt.widget?.weather ?? null,

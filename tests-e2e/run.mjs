@@ -869,6 +869,14 @@ await check('학생용 위젯: 큰 시계 → 칠판 → 칠판+타이머 → �
   const all = await sw.textContent('[data-testid=student-widget]');
   assert(!all.includes('공문 제출') && !all.includes('개인 병원') && !all.includes('학부모 상담'), '학생 위젯에 구글·내 일정이 보임');
   await sw.screenshot({ path: path.join(shots, '19-student-widget-clock.png') });
+  const theme = teacher.getByRole('group', { name: '학생 위젯 테마' });
+  await theme.getByRole('button', { name: '겨울 · 크리스마스' }).click();
+  for (const page of [teacher, sw]) {
+    await page.waitForSelector('[data-testid=student-widget][data-theme=winter] .sw-clock', { timeout: 3000 });
+  }
+  await sw.screenshot({ path: path.join(shots, '19b-student-widget-winter.png') });
+  await theme.getByRole('button', { name: '기본' }).click();
+  await sw.waitForSelector('[data-testid=student-widget][data-theme=default] .sw-clock', { timeout: 3000 });
   assert(!(await sw.$('[data-testid=sw-now]')), '큰 시계가 보이는데 급식 아래 현재 시각 칸도 보임');
   // 칠판 표시 → 큰 칸에 칠판
   await dispatch(app, { type: 'board/updateDraft', patch: { text: '조용히 책 읽기' } });

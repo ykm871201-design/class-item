@@ -275,7 +275,7 @@ function StudentWidget({ view, w }: { view: StudentView; w: StudentWidgetView })
   const bottom = on('today') || on('notice');
   const right = on('calendar') || on('weather') || on('meal') || on('week');
   return (
-    <div className={`sw${w.glass ? ' glass' : ''}${right ? '' : ' no-right'}`} style={{ background: bg.css }} data-testid="student-widget" data-main={mainKind}>
+    <div className={`sw${w.glass ? ' glass' : ''}${right ? '' : ' no-right'}`} style={{ background: w.theme === 'winter' ? undefined : bg.css }} data-theme={w.theme} data-testid="student-widget" data-main={mainKind}>
       <div className="sw-left">
         <section className="sw-card sw-main">
           <MainArea kind={mainKind} view={view} w={w} now={now} />

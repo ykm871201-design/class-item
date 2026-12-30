@@ -330,6 +330,7 @@ export interface WidgetData {
   school: { office: string; code: string; name: string } | null;
   glass: boolean; // 칸 바탕 반투명
   background: string; // 보드 배경 (그라데이션 ID)
+  studentTheme: 'default' | 'winter';
   studentNotice: string; // 학생용 위젯 '공지사항'
   studentHiddenCards: StudentCardId[]; // 학생용 위젯에서 끈 칸
   studentOnTop: boolean; // 학생용 위젯을 띄운 동안 학생 화면을 다른 창보다 항상 위에 둘지
@@ -556,6 +557,7 @@ export interface StudentBoardView {
 /** 학생용 위젯에 보낼 정보 (구글 캘린더·개인 일정·메모는 포함하지 않음) */
 export interface StudentWidgetView {
   main: 'clock' | 'board';
+  theme: WidgetData['studentTheme'];
   periods: PeriodConfig;
   timetable: string[][];
   weather: WeatherInfo | null;

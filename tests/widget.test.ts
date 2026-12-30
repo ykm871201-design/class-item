@@ -234,11 +234,31 @@ describe('학생용 위젯 흐름: 큰 칸에 칠판·타이머', () => {
   });
 });
 
-describe('학생용 위젯 보일 칸 고르기', () => {
-  it('끈 칸 목록이 학생 화면 정보에 담기고 저장·복원됨', () => {
+describe('학생용 위젯 설정', () => {
+  function widgetController() {
     const ports = { persist() {}, showStudent: () => true, hideStudent() {}, applyTopmost() {}, playSound() {}, notify() {}, broadcast() {}, studentWindowStatus: () => ({ visible: true, mode: 'display', fullscreen: true, displayAvailable: true, displayLabel: '', alwaysOnTop: true }), displays: () => [] } as unknown as Ports;
     const ctl = new Controller(defaultData(), ports, { userDataPath: '', appVersion: 't' });
     ctl.dispatch({ type: 'student/base', base: 'widget' });
+    return ctl;
+  }
+  it('겨울 테마를 학생 화면에만 반영하고 저장·복원하며 기본 테마로 돌아갈 수 있음', () => {
+    const ctl = widgetController();
+    expect(ctl.studentView().widget!.theme).toBe('default');
+    ctl.dispatch({ type: 'widget/update', patch: { background: 'night' } });
+    ctl.dispatch({ type: 'widget/update', patch: { studentTheme: 'winter' } });
+    expect(ctl.studentView().widget!.theme).toBe('winter');
+    expect(ctl.data.widget.background).toBe('night');
+    const saved = JSON.parse(JSON.stringify(ctl.data));
+    expect(normalizeData(saved).widget.studentTheme).toBe('winter');
+    delete saved.widget.studentTheme;
+    expect(normalizeData(saved).widget.studentTheme).toBe('default');
+    saved.widget.studentTheme = 'unknown';
+    expect(normalizeData(saved).widget.studentTheme).toBe('default');
+    ctl.dispatch({ type: 'widget/update', patch: { studentTheme: 'default' } });
+    expect(ctl.studentView().widget).toMatchObject({ theme: 'default', background: 'night' });
+  });
+  it('끈 칸 목록이 학생 화면 정보에 담기고 저장·복원됨', () => {
+    const ctl = widgetController();
     expect(ctl.studentView().widget!.hidden).toEqual([]);
     ctl.dispatch({ type: 'widget/studentCard', id: 'meal', hidden: true });
     ctl.dispatch({ type: 'widget/studentCard', id: 'notice', hidden: true });

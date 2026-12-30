@@ -711,6 +711,7 @@ export class Controller {
         for (const k of ['showOnStartup', 'localShowOnStudent', 'holidays', 'holidaysOnStudent', 'glass', 'studentOnTop'] as const) if (typeof p[k] === 'boolean') w[k] = p[k];
         if (typeof p.weatherRegion === 'string') w.weatherRegion = p.weatherRegion;
         if (typeof p.background === 'string') w.background = p.background;
+        if (p.studentTheme === 'default' || p.studentTheme === 'winter') w.studentTheme = p.studentTheme;
         if (p.periods && typeof p.periods === 'object') {
           const q = { ...w.periods, ...p.periods };
           w.periods = {

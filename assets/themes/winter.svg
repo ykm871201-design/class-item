@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <defs>
+    <g id="ice" fill="none" stroke="#80b5cf" stroke-width="2.2" stroke-linecap="round">
+      <path id="ray" d="M0 0V-19M-5-14l5 5 5-5"/>
+      <use href="#ray" transform="rotate(60)"/>
+      <use href="#ray" transform="rotate(120)"/>
+      <use href="#ray" transform="rotate(180)"/>
+      <use href="#ray" transform="rotate(240)"/>
+      <use href="#ray" transform="rotate(300)"/>
+    </g>
+    <path id="star" fill="#e6b558" d="M0-10 3-3 10-2 5 3 6 10 0 6-6 10-5 3-10-2-3-3Z"/>
+    <g id="fir">
+      <path stroke="#836e59" stroke-width="5" d="M0 68V85"/>
+      <path fill="currentColor" d="M0 0Q-6 15-16 28L-9 27Q-15 39-23 49L-14 48Q-21 61-30 69Q0 78 30 69Q19 58 14 48L23 49Q15 39 9 27L16 28Q6 15 0 0"/>
+      <path fill="#fff" d="M0 0Q-5 12-12 22L-3 19 2 22 12 22Q6 14 0 0M-9 27Q-12 34-18 42Q-12 41-9 37Q2 44 18 42L9 27Q4 35-9 27M-14 48Q-18 56-25 64L-13 61Q-7 67 4 62Q11 66 25 64L14 48Q6 57-2 51Q-10 54-14 48"/>
+    </g>
+  </defs>
+
+  <!-- Keep the ornaments proportional as the clock panel changes shape. -->
+  <svg width="22%" height="23%" viewBox="0 0 210 130" preserveAspectRatio="xMinYMin meet">
+    <g stroke="#b4cbd3" stroke-width="1.6">
+      <path d="M35 0V48M86 0V26M130 0V53"/>
+    </g>
+    <use href="#ice" transform="translate(35 66) rotate(12)" opacity=".78"/>
+    <use href="#star" transform="translate(86 36) scale(1.2)"/>
+    <circle fill="#c46467" cx="130" cy="62" r="10"/>
+    <circle fill="#ffe6da" cx="127" cy="59" r="2.2"/>
+    <g fill="#fff">
+      <circle cx="75" cy="98" r="4"/><circle cx="172" cy="32" r="5"/><circle cx="155" cy="89" r="3"/>
+    </g>
+  </svg>
+  <svg x="78%" width="22%" height="23%" viewBox="0 0 210 130" preserveAspectRatio="xMaxYMin meet">
+    <use href="#ice" transform="translate(156 51) rotate(-12) scale(1.16)" opacity=".6"/>
+    <use href="#ice" transform="translate(79 32) scale(.62)" opacity=".48"/>
+    <g fill="#fff">
+      <circle cx="63" cy="78" r="4"/><circle cx="114" cy="59" r="5"/><circle cx="178" cy="94" r="4"/>
+      <circle cx="187" cy="22" r="4"/><circle cx="31" cy="42" r="3"/>
+    </g>
+  </svg>
+
+  <svg y="75%" width="100%" height="25%" viewBox="0 0 1000 150" preserveAspectRatio="none">
+    <path fill="#dceef5" d="M0 86Q65 84 166 128Q274 165 504 143Q799 140 884 118Q956 97 1000 102V150H0Z"/>
+    <path fill="#fff" d="M0 120Q78 103 210 137Q337 159 636 137Q842 124 1000 141V150H0Z"/>
+  </svg>
+  <svg y="75%" width="14%" height="25%" viewBox="0 0 140 150" preserveAspectRatio="xMinYMax meet">
+    <use href="#fir" color="#a5c9c9" transform="translate(17 63) scale(.67)"/>
+    <use href="#fir" color="#578e85" transform="translate(53 32) scale(1.12)"/>
+    <use href="#fir" color="#80afa4" transform="translate(95 77) scale(.66)"/>
+    <path fill="#fff" d="M0 119Q70 117 140 137L140 150H0Z"/>
+  </svg>
+  <svg x="86%" y="75%" width="14%" height="25%" viewBox="0 0 140 150" preserveAspectRatio="xMaxYMax meet">
+    <use href="#fir" color="#b3d0d2" transform="translate(36 80) scale(.62)"/>
+    <use href="#fir" color="#96bfb9" transform="translate(123 67) scale(.82)"/>
+    <use href="#fir" color="#437b71" transform="translate(83 24) scale(1.38)"/>
+    <use href="#star" transform="translate(83 24)"/>
+    <g fill="#c75b60">
+      <circle cx="75" cy="57" r="4"/><circle cx="96" cy="85" r="4"/><circle cx="63" cy="106" r="4"/>
+    </g>
+    <g fill="#edbd5e">
+      <circle cx="93" cy="63" r="3.6"/><circle cx="69" cy="82" r="3.6"/><circle cx="87" cy="101" r="3.6"/>
+    </g>
+    <path fill="#fff" d="M0 138Q77 125 140 131V150H0Z"/>
+  </svg>
+</svg>

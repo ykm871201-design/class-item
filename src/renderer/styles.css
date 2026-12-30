@@ -157,6 +157,24 @@ body.student.hide-cursor, body.student.hide-cursor * { cursor: none; }
 .sw-now-label { font-size: 2.4cqh; font-weight: 800; color: var(--charcoal); }
 .sw-now-time { font-size: 6cqh; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; color: var(--accent-deep); }
 
+/* 학생용 겨울 테마. 삽화는 큰 시계에만 두어 칠판·타이머와 겹치지 않는다. */
+.sw[data-theme='winter'] {
+  --ink: #193949; --charcoal: #294955; --slate: #476274; --hairline: #d3e4e7; --surface: #eaf3f6;
+  --accent: #24675d; --accent-deep: #174f48; --red: #b64150; --blue: #316e9f;
+  --sky: #e4f2fb; --peach: #f9eddd; --mint: #d9eee6; --rose: #f8e4e6; --lavender: #e7e8f6;
+  background: linear-gradient(145deg, #bcd8e7, #e3eff4 48%, #c3dfd6);
+}
+.sw[data-theme='winter'] .sw-notice { --card: #fff1ed; }
+.sw[data-theme='winter'] .sw-notice .sw-head { color: #9a3947; }
+.sw[data-theme='winter'] .sw-now { --card: var(--mint); }
+.sw[data-theme='winter'] .sw-clock {
+  background: url('../../assets/themes/winter.svg') center / 100% 100% no-repeat,
+    linear-gradient(#e7f3fb, transparent 39%, transparent 72%, #ecf6fa);
+}
+.sw[data-theme='winter'] .sw-clock-period.class { background: var(--mint); }
+.sw[data-theme='winter'] .sw-clock-period:is(.break, .play, .lunch) { background: #fceccc; color: #774615; }
+.sw[data-theme='winter'] .sw-clock-period:is(.break, .play, .lunch) ~ .sw-clock-bar > div { background: #ba762f; }
+
 @keyframes st-flip { from { transform: rotateX(80deg); opacity: 0.2; } to { transform: none; opacity: 1; } }
 @keyframes st-pop { 0% { transform: scale(0.85); opacity: 0.3; } 70% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
 
