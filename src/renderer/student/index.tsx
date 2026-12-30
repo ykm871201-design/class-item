@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import type { StudentView } from '../../shared/types';
 import { StudentScreen } from '../common/StudentScreen';
+import { useUiFont } from '../common/hooks';
 
 declare global {
   interface Window {
@@ -15,6 +16,7 @@ function App() {
     window.studentApi.getView().then(setView);
     return window.studentApi.onView(setView);
   }, []);
+  useUiFont(view?.uiFont);
   if (!view) return <div className="st-root" />;
   return <StudentScreen view={view} />;
 }

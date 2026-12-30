@@ -1,4 +1,5 @@
 import type { BoardTheme } from './boardThemes';
+import type { BoardFont, UiFont } from './fonts';
 // 앱 전체에서 공유하는 데이터 타입 정의
 
 /** pair: 짝꿍형, single: 개인형, custom: 분단별 설정(분단마다 한 줄 인원·줄 수를 따로 정함) */
@@ -107,6 +108,7 @@ export type VerticalAlign = 'top' | 'middle' | 'bottom';
 
 export interface BoardStyle {
   theme?: BoardTheme;
+  font?: BoardFont;
   text: string;
   fontSize: number; // 화면 높이 대비 % (예: 12 = 화면 높이의 12%)
   color: string;
@@ -177,6 +179,8 @@ export interface Settings {
   studentAlwaysOnTop: boolean;
   /** 칠판 실시간 반영: 입력하는 즉시 학생 화면 칠판에 반영 */
   boardLive: boolean;
+  /** 교사·학생·투표·위젯 화면에 공통으로 쓰는 글꼴 (칠판 글자는 칠판 설정의 글꼴) */
+  uiFont: UiFont;
   showStudentOnStartup: boolean;
   autoLaunch: boolean;
   closeToTrayNoticeShown: boolean;
@@ -538,6 +542,7 @@ export interface StudentTimerView {
 
 export interface StudentBoardView {
   theme?: BoardTheme;
+  font?: BoardFont;
   text: string;
   fontSize: number;
   color: string;
@@ -595,10 +600,12 @@ export interface VoteView {
   locked: string | null;
   unsaved: boolean;
   admin: boolean;
+  uiFont: UiFont;
 }
 
 export interface StudentView {
   base: StudentBase;
+  uiFont?: UiFont;
   election?: StudentElectionView | null;
   widget?: StudentWidgetView | null;
   board: StudentBoardView;

@@ -7,7 +7,7 @@ const watch = process.argv.includes('--watch');
 const prod = process.argv.includes('--prod');
 fs.rmSync('dist', { recursive: true, force: true });
 fs.mkdirSync('dist/renderer', { recursive: true });
-for (const f of ['teacher.html', 'student.html', 'widget.html', 'vote.html', 'styles.css', 'themes.css']) fs.copyFileSync(path.join('src/renderer', f), path.join('dist/renderer', f));
+for (const f of ['teacher.html', 'student.html', 'widget.html', 'vote.html', 'fonts.css', 'styles.css', 'themes.css']) fs.copyFileSync(path.join('src/renderer', f), path.join('dist/renderer', f));
 
 const common = { bundle: true, sourcemap: !prod, minify: prod, logLevel: 'info', target: 'chrome120' };
 const configs = [

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { fontStack, type UiFont } from '../../shared/fonts';
 
 export function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, { w: number; h: number }] {
   const ref = useRef<T>(null);
@@ -40,4 +41,34 @@ export function useFontsReady(): boolean {
     };
   }, []);
   return ready;
+}
+
+// 글꼴 파일을 다 읽거나 글꼴을 바꾸면 글자 너비가 달라지므로, 그때마다 글자 크기를 다시 계산한다
+let fontVersion = 0;
+const fontListeners = new Set<() => void>();
+const fontChanged = () => {
+  fontVersion++;
+  fontListeners.forEach((l) => l());
+};
+document.fonts.addEventListener('loadingdone', fontChanged);
+
+/** 글자 크기를 재는 useMemo의 의존성에 넣는다 */
+export function useFontVersion(): number {
+  return useSyncExternalStore(
+    (l) => {
+      fontListeners.add(l);
+      return () => void fontListeners.delete(l);
+    },
+    () => fontVersion,
+  );
+}
+
+/** 이 창 전체의 글꼴 */
+export function useUiFont(id: UiFont | undefined): void {
+  useLayoutEffect(() => {
+    if (!id) return;
+    document.documentElement.style.setProperty('--font', fontStack(id));
+    document.documentElement.dataset.uiFont = id;
+    fontChanged();
+  }, [id]);
 }

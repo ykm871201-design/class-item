@@ -1,4 +1,5 @@
 import { isBoardTheme } from '../shared/boardThemes';
+import { isBoardFont, isUiFont } from '../shared/fonts';
 // 앱 상태의 단일 원본. 교사 화면의 모든 동작은 dispatch()를 거친다.
 import type { AppData, ClassRoom, FullState, Notice, Runtime, Schedule, ScheduleLogEntry, SeatLayout, SeatingResult, StudentView, TimerDisplayMode } from '../shared/types';
 import { newClass } from '../shared/defaults';
@@ -811,6 +812,7 @@ export class Controller {
       // ----- 설정 -----
       case 'settings/update':
         Object.assign(this.data.settings, pick(a.patch ?? {}, ['showStudentOnStartup']));
+        if (isUiFont(a.patch?.uiFont)) this.data.settings.uiFont = a.patch.uiFont;
         return;
       case 'notice/dismiss':
         this.rt.notices = this.rt.notices.filter((n) => n.id !== a.id);
@@ -894,6 +896,7 @@ function sanitizeBoardPatch(p: any) {
   if (typeof p.fontSize === 'number') out.fontSize = clamp(p.fontSize, 3, 40);
   if (typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color)) out.color = p.color;
   if (typeof p.bg === 'string' && /^#[0-9a-f]{6}$/i.test(p.bg)) out.bg = p.bg;
+  if (isBoardFont(p.font)) out.font = p.font;
   if (isBoardTheme(p.theme)) out.theme = p.theme;
   else if (out.bg) out.theme = 'plain';
   if (p.align === 'left' || p.align === 'center') out.align = p.align;

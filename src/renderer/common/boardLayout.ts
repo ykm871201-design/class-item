@@ -16,9 +16,3 @@ export function boardLayout(theme: BoardTheme | undefined, w: number, h: number)
     innerH: Math.max(0, h - inset[0] - inset[2]),
   };
 }
-
-export function boardFont(theme?: BoardTheme) {
-  if (theme === 'forest') return "'Batang', '바탕', serif";
-  if (theme === 'chick' || theme === 'sky' || theme === 'night') return "'Noto Sans KR', 'Malgun Gothic', sans-serif";
-  return undefined;
-}

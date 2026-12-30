@@ -1,5 +1,6 @@
 import { displayName, resolveStudentDisplay } from '../../shared/displays';
 import { act, api, toast, useAppState } from './api';
+import { fontStack, UI_FONTS } from '../../shared/fonts';
 
 export function SettingsTab() {
   const { data, runtime } = useAppState();
@@ -16,6 +17,20 @@ export function SettingsTab() {
   return (
     <div>
       <h1 className="t-title">설정</h1>
+      <div className="card">
+        <h2>
+          화면 글꼴 <span className="hint">교사 화면, 학생 화면, 위젯, 투표 화면에 함께 적용됩니다. 칠판 글꼴은 칠판 탭에서 고릅니다.</span>
+        </h2>
+        <div className="font-cards" role="group" aria-label="화면 글꼴">
+          {UI_FONTS.map((f) => (
+            <button key={f.id} className={st.uiFont === f.id ? 'on' : ''} aria-pressed={st.uiFont === f.id} style={{ fontFamily: fontStack(f.id) }} onClick={() => act('settings/update', { patch: { uiFont: f.id } })} data-ui-font={f.id}>
+              <b>{f.name}</b>
+              <span>오늘 급식 · 2교시 수학 · 09:41</span>
+              <small>{f.note}</small>
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="card">
         <h2>학생용 화면 출력</h2>
         <p className="small muted" style={{ marginTop: 0 }}>

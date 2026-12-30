@@ -8,7 +8,7 @@ import { StateCtx, act, api, dismissToast, toast, useAppState, useToasts } from 
 import { cancelPendingSounds, playSound } from './sound';
 import { nextRun } from '../../shared/schedule';
 import { formatClock, formatDateTimeKo } from '../../shared/util';
-import { useNow } from '../common/hooks';
+import { useNow, useUiFont } from '../common/hooks';
 import { BoardTab } from './BoardTab';
 import { TimerTab } from './TimerTab';
 import { ElectionTab } from './ElectionTab';
@@ -76,6 +76,8 @@ function App() {
       /* ignore */
     }
   }, [tab]);
+
+  useUiFont(state?.data.settings.uiFont);
 
   if (!state) return <div style={{ padding: 40 }}>불러오는 중…</div>;
   return (

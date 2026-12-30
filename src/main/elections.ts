@@ -355,6 +355,7 @@ export class Elections {
       locked: this.rt.vote.locked,
       unsaved: !!this.unsavedToken,
       admin,
+      uiFont: this.data.settings.uiFont,
     };
   }
 }

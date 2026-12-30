@@ -226,6 +226,34 @@ await check('칠판 테마 전환과 학생 화면 공개 시점, 삽화 파일 
   }
 });
 
+await check('글꼴 고르기: 화면 글꼴은 교사·학생 화면에 바로, 칠판 글꼴은 표시를 눌러야 바뀜 · 글자 넘침 없음', async () => {
+  const sw = await studentWin(app);
+  const family = (page, sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).fontFamily.split(',')[0].replace(/["']/g, ''), sel);
+  const loaded = (page, name) => page.evaluate((n) => document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === n && f.status === 'loaded')), name);
+  await teacher.click('[data-tab=settings]');
+  await teacher.click('[data-ui-font=nanum-round]');
+  await until(async () => (await family(sw, '.st-root')) === 'CT NanumSquareRound', 3000, '학생 화면 글꼴이 바뀌지 않음');
+  assert((await family(teacher, '.t-app')) === 'CT NanumSquareRound' && (await loaded(teacher, 'CT NanumSquareRound')), '교사 화면 글꼴 ' + (await family(teacher, '.t-app')));
+  await teacher.click('[data-tab=board]');
+  await teacher.click('[data-testid=board-font]');
+  for (const [id, name] of [['do-hyeon', 'CT Do Hyeon'], ['gaegu', 'CT Gaegu'], ['gowun-batang', 'CT Gowun Batang'], ['jua', 'CT Jua']]) {
+    const before = await family(sw, '[data-testid=board-text]');
+    await teacher.click(`[data-board-font=${id}]`);
+    await until(async () => (await family(teacher, '.board-canvas')) === name, 3000, '편집 칸 글꼴 ' + id);
+    assert((await family(sw, '[data-testid=board-text]')) === before, '표시를 누르기 전에 학생 칠판 글꼴이 바뀜');
+    await teacher.click('[data-testid=board-publish]');
+    await until(async () => (await family(sw, '[data-testid=board-text]')) === name, 3000, '학생 칠판 글꼴 ' + id);
+    await until(() => loaded(sw, name), 3000, '글꼴 파일을 읽지 못함 ' + id);
+    await sleep(150);
+    const over = await sw.locator('.st-board-text').evaluate((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+    assert(!over, id + ' 칠판 글자 영역 초과');
+  }
+  await teacher.click('[data-board-font=theme]');
+  await teacher.click('[data-testid=board-publish]');
+  await teacher.click('[data-testid=board-font]');
+  await dispatch(app, { type: 'settings/update', patch: { uiFont: 'pretendard' } });
+});
+
 await check('칠판 세로 정렬: 위쪽·가운데·아래쪽', async () => {
   await teacher.click('[data-tab=board]');
   await dispatch(app, { type: 'board/updateDraft', patch: { text: '짧은 문장', autoFit: false, fontSize: 10 } });

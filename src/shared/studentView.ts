@@ -5,7 +5,7 @@ import { displayNames } from './roster';
 import { allSeats, columnGaps, disabledList, seatColumns, totalRows } from './seating';
 
 export function boardView(b: BoardStyle): StudentBoardView {
-  return { theme: b.theme, text: b.text, fontSize: b.fontSize, color: b.color, bg: b.bg, align: b.align, vAlign: b.vAlign ?? 'middle', bold: b.bold, autoFit: b.autoFit };
+  return { theme: b.theme, font: b.font, text: b.text, fontSize: b.fontSize, color: b.color, bg: b.bg, align: b.align, vAlign: b.vAlign ?? 'middle', bold: b.bold, autoFit: b.autoFit };
 }
 
 export function seatingView(cls: ClassRoom, result: SeatingResult, reveal: { revealId: string; animate: boolean; startedAt: number }): StudentSeatingView {
@@ -71,5 +71,5 @@ export function buildStudentView(data: AppData, rt: Pick<Runtime, 'timer' | 'sea
           hidden: [...w.studentHiddenCards],
         }
       : null;
-  return { base: data.studentBase, board: boardView(data.boardPublished), seating, picker, timer, widget };
+  return { base: data.studentBase, uiFont: data.settings.uiFont, board: boardView(data.boardPublished), seating, picker, timer, widget };
 }

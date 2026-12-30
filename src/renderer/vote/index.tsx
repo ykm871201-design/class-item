@@ -4,6 +4,7 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import type { VoteView } from '../../shared/types';
+import { useUiFont } from '../common/hooks';
 
 type SubmitResult = { ok: boolean; saved?: boolean; error?: string };
 
@@ -62,6 +63,8 @@ function App() {
     const t = window.setTimeout(() => setStage('idle'), 3500);
     return () => window.clearTimeout(t);
   }, [stage]);
+
+  useUiFont(view?.uiFont);
 
   if (!view) return <div className="vote-root" />;
 

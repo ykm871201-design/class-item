@@ -1,5 +1,6 @@
 :root {
-  --font: 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR', 'NanumGothic', sans-serif;
+  /* 설정에서 고른 글꼴로 바뀐다 (hooks.ts useUiFont) */
+  --font: 'CT Pretendard', 'Malgun Gothic', '맑은 고딕', sans-serif;
   --bg: #f3f5f8;
   --panel: #ffffff;
   --line: #dde2e8;

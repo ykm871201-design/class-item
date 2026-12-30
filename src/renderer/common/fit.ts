@@ -114,6 +114,7 @@ export function fitLShape(text: string, shape: LShape, maxPx: number, style: Fit
   m.f1.style.height = `${Math.max(0, Math.floor(height - cutH))}px`;
   m.f2.style.width = `${Math.ceil(cutW)}px`;
   m.f2.style.height = `${Math.ceil(cutH)}px`;
+  m.text.style.fontFamily = style.fontFamily ?? '';
   m.text.style.fontWeight = style.bold ? '800' : '500';
   m.text.style.textAlign = style.align;
   m.text.style.lineHeight = String(style.lineHeight);
@@ -167,6 +168,20 @@ export function fitLShape(text: string, shape: LShape, maxPx: number, style: Fit
       else b = mid;
     }
     off = a;
+  }
+  // 가운데 정렬 때문에 줄이 타이머 옆으로 내려가 나뉘면, 나뉘지 않는 위치까지만 내린다
+  if (vAlign === 'middle' && noSplit(px)) {
+    const whole = (o: number) => bottomAt(px, o) <= height && lineCount() <= paras;
+    const target = Math.max(0, want(0));
+    if (whole(target)) return { px, offset: Math.floor(target) };
+    let lo = 0;
+    let hi = target;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (whole(mid)) lo = mid;
+      else hi = mid;
+    }
+    off = lo;
   }
   return { px, offset: Math.floor(off) };
 }

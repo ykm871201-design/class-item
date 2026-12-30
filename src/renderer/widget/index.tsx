@@ -6,7 +6,7 @@ import { ALLERGY_NAMES, REGIONS, airGrade, buildPeriods, dayStart, eventTimeLabe
 import { BOARD_BACKGROUNDS, MEMO_COLORS } from '../../shared/defaults';
 import { holidayName } from '../../shared/holidays';
 import { WEEKDAY_KO, localDateKey, pad2 } from '../../shared/util';
-import { useNow } from '../common/hooks';
+import { useNow, useUiFont } from '../common/hooks';
 import { FitText } from '../common/FitText';
 import { StateCtx, act, api, dismissToast, toast, useAppState, useToasts } from '../teacher/api';
 
@@ -16,6 +16,7 @@ function App() {
     api().getState().then(setState);
     return api().onState(setState);
   }, []);
+  useUiFont(state?.data.settings.uiFont);
   if (!state) return null;
   return (
     <StateCtx.Provider value={state}>

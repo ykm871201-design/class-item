@@ -1,4 +1,5 @@
 import { SCENES, type Scene } from '../../shared/boardThemes';
+import { BOARD_FONTS, fontStack } from '../../shared/fonts';
 import { Icon } from './Icon';
 import { BoardEditor } from './BoardEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ export function BoardTab() {
   const live = data.settings.boardLive;
   const timer = useRef<number | null>(null);
   const [phraseTitle, setPhraseTitle] = useState('');
+  const [fontOpen, setFontOpen] = useState(false);
 
   // 문구 불러오기·지우기 등 외부 변경 반영
   useEffect(() => {
@@ -107,8 +109,24 @@ export function BoardTab() {
                 onClick={() => patch({ color: c })} aria-label={'글자색 ' + c} aria-pressed={d.color === c} />
             ))}
           </div>
+          <button className={'btn sm' + (fontOpen ? ' sel' : '')} aria-expanded={fontOpen} onClick={() => setFontOpen(!fontOpen)} title="칠판 글꼴 고르기" data-testid="board-font">
+            글꼴
+          </button>
           <button className="btn sm erase-board" onClick={clear} title="내용 전체 지우기" aria-label="내용 전체 지우기"><Icon name="erase" size={18} />지우기</button>
         </div>
+        {fontOpen && (
+          <div className="font-chips" role="group" aria-label="칠판 글꼴">
+            {BOARD_FONTS.map(f => {
+              const on = f.id === (d.font ?? 'theme');
+              return (
+                <button key={f.id} className={on ? 'on' : ''} aria-pressed={on} data-board-font={f.id}
+                  style={{ fontFamily: f.id === 'theme' ? undefined : fontStack(f.id), fontWeight: 700 }} onClick={() => patch({ font: f.id })}>
+                  {f.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <BoardEditor board={draftLive} onText={onText} flush={() => void flush()} />
         <div className="row board-actions">
           <button className="live-switch" role="switch" aria-checked={live} onClick={toggleLive}
