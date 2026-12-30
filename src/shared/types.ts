@@ -1,3 +1,4 @@
+import type { BoardTheme } from './boardThemes';
 // 앱 전체에서 공유하는 데이터 타입 정의
 
 /** pair: 짝꿍형, single: 개인형, custom: 분단별 설정(분단마다 한 줄 인원·줄 수를 따로 정함) */
@@ -105,6 +106,7 @@ export type TextAlign = 'left' | 'center';
 export type VerticalAlign = 'top' | 'middle' | 'bottom';
 
 export interface BoardStyle {
+  theme?: BoardTheme;
   text: string;
   fontSize: number; // 화면 높이 대비 % (예: 12 = 화면 높이의 12%)
   color: string;
@@ -535,6 +537,7 @@ export interface StudentTimerView {
 }
 
 export interface StudentBoardView {
+  theme?: BoardTheme;
   text: string;
   fontSize: number;
   color: string;

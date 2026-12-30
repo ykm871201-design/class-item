@@ -1,3 +1,4 @@
+import { isBoardTheme, SCENES } from './boardThemes';
 // 기본값과 저장 데이터 정규화·가져오기 검증
 import type { AppData, BoardStyle, Election, ElectionCandidate, ClassRoom, PickerConfig, Schedule, SeatingConfig, SeatLayout, Settings, SoundId, Student, StudentCardId, WidgetCardId, WidgetData } from './types';
 import { cleanGroups, cleanLayout, suggestLayout, LIMITS } from './seating';
@@ -25,7 +26,7 @@ export const SOUNDS: { id: SoundId; name: string }[] = [
 ];
 
 export function defaultBoard(): BoardStyle {
-  return { text: '', fontSize: 14, color: '#1f2328', bg: '#ffffff', align: 'center', vAlign: 'middle', bold: true, autoFit: true };
+  return { text: '', fontSize: 14, theme: 'sky', color: SCENES.sky.color, bg: SCENES.sky.bg, align: 'center', vAlign: 'middle', bold: true, autoFit: true };
 }
 
 export function defaultSettings(): Settings {
@@ -156,11 +157,14 @@ const color = (v: unknown, d: string) => (typeof v === 'string' && /^#[0-9a-fA-F
 function normBoard(v: unknown): BoardStyle {
   const d = defaultBoard();
   if (!isObj(v)) return d;
+  const fresh = v.theme == null && v.color === '#1f2328' && v.bg === '#ffffff' && !v.text;
   return {
     text: str(v.text, ''),
     fontSize: clamp(num(v.fontSize, d.fontSize), 3, 40),
-    color: color(v.color, d.color),
-    bg: color(v.bg, d.bg),
+    // 이전 버전에서 지정한 단색 배경과 글자색은 그대로 둔다.
+    theme: fresh ? 'sky' : isBoardTheme(v.theme) ? v.theme : 'plain',
+    color: fresh ? d.color : color(v.color, d.color),
+    bg: fresh ? d.bg : color(v.bg, d.bg),
     align: v.align === 'left' ? 'left' : 'center',
     vAlign: v.vAlign === 'top' || v.vAlign === 'bottom' ? v.vAlign : 'middle',
     bold: bool(v.bold, d.bold),

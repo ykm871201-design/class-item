@@ -1,3 +1,4 @@
+import { boardFont, boardLayout } from './boardLayout';
 // 학생 화면 렌더링 (학생 창과 교사용 미리보기가 같은 코드를 사용)
 // 입력은 StudentView 뿐이며, 고정 자리 등 교사용 정보는 애초에 전달되지 않는다.
 import { useEffect, useMemo, useState } from 'react';
@@ -40,12 +41,10 @@ export function StudentScreen({ view }: { view: StudentView }) {
 
 // ---------------- 칠판 ----------------
 function BoardArea({ board, w, h, refH }: { board: StudentBoardView; w: number; h: number; refH: number }) {
-  const pad = Math.round(Math.min(w, h) * 0.06);
-  const innerW = Math.max(0, w - pad * 2);
-  const innerH = Math.max(0, h - pad * 2);
+  const { padding, innerW, innerH } = boardLayout(board.theme, w, h);
   const px = useMemo(() => boardFontPx(board, innerW, innerH, refH), [board, innerW, innerH, refH]);
   return (
-    <div className="st-board" style={{ background: board.bg, color: board.color, padding: pad, width: w, height: h }}>
+    <div className="st-board board-scene" data-scene={board.theme} style={{ backgroundColor: board.bg, color: board.color, fontFamily: boardFont(board.theme), padding, width: w, height: h }}>
       <div
         className="st-board-text"
         data-testid="board-text"
@@ -62,7 +61,11 @@ function BoardArea({ board, w, h, refH }: { board: StudentBoardView; w: number; 
 export function boardFontPx(board: StudentBoardView, innerW: number, innerH: number, refH: number): number {
   if (!board.text.trim()) return 16;
   const max = board.autoFit ? refH * 0.4 : (refH * board.fontSize) / 100;
-  return fitFontPx(board.text, innerW, innerH, max, { bold: board.bold, align: board.align, lineHeight: LINE_HEIGHT });
+  const style = { fontFamily: boardFont(board.theme), bold: board.bold, align: board.align, lineHeight: LINE_HEIGHT };
+  const fit = fitFontPx(board.text, innerW, innerH, max, style);
+  // 크기 차이가 작으면 선생님이 입력한 줄바꿈을 유지한다.
+  const singleLines = fitFontPx(board.text, innerW, innerH, fit, { ...style, wrap: 'normal', preserveLines: true });
+  return singleLines >= fit * 0.8 ? singleLines : fit;
 }
 
 // ---------------- 칠판 + 타이머 함께 보기 ----------------
@@ -94,10 +97,10 @@ function LBoardArea({ board, w, h, cutW, cutH }: { board: StudentBoardView; w: n
   const fit = useMemo(() => {
     if (!board.text.trim()) return { px: 16, offset: 0 };
     const max = board.autoFit ? h * 0.4 : (h * board.fontSize) / 100;
-    return fitLShape(board.text, { width: innerW, height: innerH, cutW: cw, cutH: ch }, max, { bold: board.bold, align: board.align, lineHeight: SPLIT_LINE_HEIGHT }, board.vAlign ?? 'middle');
+    return fitLShape(board.text, { width: innerW, height: innerH, cutW: cw, cutH: ch }, max, { fontFamily: boardFont(board.theme), bold: board.bold, align: board.align, lineHeight: SPLIT_LINE_HEIGHT }, board.vAlign ?? 'middle');
   }, [board, innerW, innerH, cw, ch, h]);
   return (
-    <div className="st-board" style={{ background: board.bg, color: board.color, padding: pad, width: w, height: h }}>
+    <div className="st-board board-scene split-scene" data-scene={board.theme} style={{ backgroundColor: board.bg, color: board.color, fontFamily: boardFont(board.theme), padding: pad, width: w, height: h }}>
       <div className="st-lbox" style={{ width: innerW, height: innerH }}>
         <div style={{ float: 'right', width: 0, height: Math.max(0, innerH - ch) }} />
         <div style={{ float: 'right', clear: 'right', width: cw, height: ch }} data-testid="board-cut" />

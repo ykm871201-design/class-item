@@ -1,5 +1,7 @@
 // 글자가 영역 안에 잘리지 않고 들어가는 최대 글자 크기 계산
 export interface FitStyle {
+  fontFamily?: string;
+  preserveLines?: boolean;
   bold: boolean;
   align: 'left' | 'center';
   lineHeight: number;
@@ -33,6 +35,8 @@ export function fitFontPx(text: string, width: number, height: number, maxPx: nu
   if (width <= 4 || height <= 4) return 8;
   const el = getMeasurer();
   el.style.width = `${Math.floor(width)}px`;
+  el.style.whiteSpace = style.preserveLines ? 'pre' : 'pre-wrap';
+  el.style.fontFamily = style.fontFamily ?? '';
   el.style.fontWeight = style.bold ? '800' : '500';
   el.style.textAlign = style.align;
   el.style.lineHeight = String(style.lineHeight);
@@ -110,6 +114,7 @@ export function fitLShape(text: string, shape: LShape, maxPx: number, style: Fit
   m.f1.style.height = `${Math.max(0, Math.floor(height - cutH))}px`;
   m.f2.style.width = `${Math.ceil(cutW)}px`;
   m.f2.style.height = `${Math.ceil(cutH)}px`;
+  m.text.style.fontFamily = style.fontFamily ?? '';
   m.text.style.fontWeight = style.bold ? '800' : '500';
   m.text.style.textAlign = style.align;
   m.text.style.lineHeight = String(style.lineHeight);
