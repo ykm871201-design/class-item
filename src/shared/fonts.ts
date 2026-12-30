@@ -42,7 +42,7 @@ export const BOARD_FONTS = [
 export type BoardFont = (typeof BOARD_FONTS)[number]['id'];
 export const isBoardFont = (v: unknown): v is BoardFont => BOARD_FONTS.some((f) => f.id === v);
 
-const THEME_FONT: Partial<Record<BoardTheme, FontId>> = { sky: 'nanum-round', forest: 'gowun-batang', night: 'pretendard', chick: 'jua' };
+const THEME_FONT: Partial<Record<BoardTheme, FontId>> = { sky: 'nanum-round', forest: 'gowun-batang', night: 'pretendard', chick: 'jua', winter: 'gowun-dodum' };
 
 /** 칠판 글자에 쓸 font-family. 단색 배경 + '테마에 맞춤'이면 undefined (화면 글꼴을 따름) */
 export function boardFontStack(theme: BoardTheme | undefined, font: BoardFont | undefined): string | undefined {

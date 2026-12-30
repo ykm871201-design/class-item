@@ -205,7 +205,7 @@ await check('학생 화면에 표시 → TV 디스플레이에 칠판 표시', a
 await check('칠판 테마 전환과 학생 화면 공개 시점, 삽화 파일 확인', async () => {
   const sw = await studentWin(app);
   let previous = 'sky';
-  for (const scene of ['forest', 'night', 'chick', 'sky']) {
+  for (const scene of ['forest', 'night', 'chick', 'winter', 'sky']) {
     await teacher.click('[data-choice=' + scene + ']');
     await teacher.waitForSelector('.board-canvas[data-scene=' + scene + ']');
     assert(await sw.locator('.st-board[data-scene=' + previous + ']').count(), '공개 전 테마가 바뀜');

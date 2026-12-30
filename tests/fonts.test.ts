@@ -30,6 +30,7 @@ describe('글꼴', () => {
 
   it('칠판 글꼴: 테마에 맞춤이면 테마마다, 직접 고르면 그 글꼴, 단색 배경은 화면 글꼴', () => {
     expect(boardFontStack('forest', 'theme')).toContain('Gowun Batang');
+    expect(boardFontStack('winter', 'theme')).toContain('Gowun Dodum');
     expect(boardFontStack('chick', undefined)).toContain('Jua');
     expect(boardFontStack('chick', 'do-hyeon')).toContain('Do Hyeon');
     expect(boardFontStack('plain', 'theme')).toBeUndefined();

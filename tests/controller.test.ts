@@ -22,6 +22,19 @@ function make() {
 }
 
 describe('칠판 테마', () => {
+  it('겨울 칠판과 직접 고른 글꼴을 저장하고 학생 위젯 테마는 그대로 둔다', () => {
+    const { ctl } = make();
+    const { bg, color } = SCENES.winter;
+    const board = { theme: 'winter', bg, color, text: '첫눈이 내려요', font: 'gowun-batang' };
+    ctl.dispatch({ type: 'board/updateDraft', patch: board });
+    ctl.dispatch({ type: 'board/publish' });
+    expect(ctl.studentView().board).toMatchObject(board);
+    const saved = normalizeData(ctl.data);
+    expect(saved.boardDraft).toMatchObject(board);
+    expect(saved.boardPublished).toMatchObject(board);
+    expect(saved.widget.studentTheme).toBe('default');
+  });
+
   it('편집본과 공개본을 따로 보관하고 실시간 반영 상태를 따른다', () => {
     const { ctl } = make();
     expect(ctl.studentView().board.theme).toBe('sky');

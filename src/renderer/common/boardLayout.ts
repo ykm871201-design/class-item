@@ -8,6 +8,7 @@ export function boardLayout(theme: BoardTheme | undefined, w: number, h: number)
     theme === 'sky' ? [0.09 * h, 0.28 * w, 0.2 * h, 0.11 * w] :
     theme === 'forest' ? [0.11 * h, 0.17 * w, 0.28 * h, 0.17 * w] :
     theme === 'night' ? [0.11 * h, 0.16 * w, 0.26 * h, 0.12 * w] :
+    theme === 'winter' ? [0.14 * h, 0.14 * w, 0.1 * h, 0.14 * w] :
     [pad, pad, pad, pad];
   const inset = [top, right, bottom, left].map(Math.round);
   return {

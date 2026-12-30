@@ -6,6 +6,10 @@
   background: center / 100% 100% no-repeat var(--art, none); opacity: var(--fade);
 }
 .board-scene[data-scene="sky"] { --art: url('../../assets/themes/sky.svg'); --fade: 0.2; }
+.board-scene[data-scene="winter"] {
+  --art: url('../../assets/themes/winter.svg'); --fade: 0.3;
+  background-image: linear-gradient(#dceef9, transparent 30%, transparent 72%, #e0f0ee);
+}
 .board-scene[data-scene="forest"] { --art: url('../../assets/themes/forest.png'); --fade: 0.15; }
 .board-scene[data-scene="night"] { --art: url('../../assets/themes/night.png'); --fade: 0.25; }
 /* 밤하늘 그림의 검은 부분은 빼고 빛만 은은하게 더한다 */
@@ -43,6 +47,10 @@
 .t-app[data-theme="forest"] {
   --bg: #f5f3e9; --surface: #fffef9; --panel: #fffef9; --text: #253f34; --muted: #536c60;
   --primary: #21543e; --primary-dark: #163e2c; --primary-soft: #e5eee2; --line: #d8decf; --line-strong: #bbcabc;
+}
+.t-app[data-theme="winter"] {
+  --bg: #eef5f8; --text: #193949; --muted: #476274; --line: #d3e4e7; --line-strong: #b5ced3;
+  --primary: #24675d; --primary-dark: #174f48; --primary-soft: #d9eee6;
 }
 .t-app[data-theme="chick"] {
   --bg: #fff8e2; --surface: #fffefa; --text: #362e50; --muted: #6b6080; --primary: #7046d9;
@@ -103,6 +111,7 @@
 .scene-list .board-scene { width: 36px; height: 27px; border-radius: 6px; box-shadow: inset 0 0 0 1px #10152c0c; }
 .scene-list .board-scene { --fade: 0.75; }
 .scene-list [data-scene="chick"]::after { inset: 0; }
+.scene-list [data-scene="winter"]::before { background-size: 550% 360%; background-position: bottom right; }
 .board-page .board-composer { padding: 12px 15px 14px; }
 .board-tools { gap: 7px; margin-bottom: 12px; }
 .board-tools .btn { min-height: 34px; justify-content: center; padding: 6px 9px; }
@@ -173,7 +182,8 @@
 }
 @container (max-width: 630px) {
   .scene-list { width: 100%; }
-  .scene-list button { flex: 1; justify-content: center; }
+  .scene-list button { flex: 1 0 auto; justify-content: center; white-space: nowrap; gap: 4px; }
+  .scene-list .board-scene { width: 24px; }
   .board-tools { gap: 5px; }
   .board-tools .swatches { gap: 9px; }
   .board-actions .muted { display: none; }
