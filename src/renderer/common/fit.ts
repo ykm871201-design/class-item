@@ -114,7 +114,6 @@ export function fitLShape(text: string, shape: LShape, maxPx: number, style: Fit
   m.f1.style.height = `${Math.max(0, Math.floor(height - cutH))}px`;
   m.f2.style.width = `${Math.ceil(cutW)}px`;
   m.f2.style.height = `${Math.ceil(cutH)}px`;
-  m.text.style.fontFamily = style.fontFamily ?? '';
   m.text.style.fontWeight = style.bold ? '800' : '500';
   m.text.style.textAlign = style.align;
   m.text.style.lineHeight = String(style.lineHeight);

@@ -13,6 +13,7 @@ import { FitText } from './FitText';
 import { useNow, useSize, useFontsReady } from './hooks';
 
 const LINE_HEIGHT = 1.3;
+// 타이머와 함께 볼 때는 모든 테마에 공통 화면 글꼴을 사용한다.
 // 맑은 고딕의 큰 글자 경계가 줄 높이(1.3em)를 넘어 첫 줄 위가 잘리지 않도록 한다.
 const SPLIT_LINE_HEIGHT = 1.36;
 const SEAT_SHUFFLE_MS = 2000;
@@ -97,10 +98,10 @@ function LBoardArea({ board, w, h, cutW, cutH }: { board: StudentBoardView; w: n
   const fit = useMemo(() => {
     if (!board.text.trim()) return { px: 16, offset: 0 };
     const max = board.autoFit ? h * 0.4 : (h * board.fontSize) / 100;
-    return fitLShape(board.text, { width: innerW, height: innerH, cutW: cw, cutH: ch }, max, { fontFamily: boardFont(board.theme), bold: board.bold, align: board.align, lineHeight: SPLIT_LINE_HEIGHT }, board.vAlign ?? 'middle');
+    return fitLShape(board.text, { width: innerW, height: innerH, cutW: cw, cutH: ch }, max, { bold: board.bold, align: board.align, lineHeight: SPLIT_LINE_HEIGHT }, board.vAlign ?? 'middle');
   }, [board, innerW, innerH, cw, ch, h]);
   return (
-    <div className="st-board board-scene split-scene" data-scene={board.theme} style={{ backgroundColor: board.bg, color: board.color, fontFamily: boardFont(board.theme), padding: pad, width: w, height: h }}>
+    <div className="st-board board-scene split-scene" data-scene={board.theme} style={{ backgroundColor: board.bg, color: board.color, padding: pad, width: w, height: h }}>
       <div className="st-lbox" style={{ width: innerW, height: innerH }}>
         <div style={{ float: 'right', width: 0, height: Math.max(0, innerH - ch) }} />
         <div style={{ float: 'right', clear: 'right', width: cw, height: ch }} data-testid="board-cut" />
