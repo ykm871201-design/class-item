@@ -165,6 +165,14 @@ export function TimerTab() {
           </div>
           {active && t.activity && <div style={{ fontSize: 20, fontWeight: 700, marginLeft: 10 }}>{t.activity}</div>}
         </div>
+        <div className="row" style={{ marginTop: 12 }}>
+          <span className="field-label">{active ? '다음 타이머' : '바로가기'}</span>
+          {[1, 3, 5, 10].map((m) => (
+            <button key={m} className={`btn big ${total === m * 60 ? 'sel' : ''}`} onClick={() => quick(m)}>
+              {m}분
+            </button>
+          ))}
+        </div>
         <div className="row" style={{ marginTop: 14 }}>
           {!active || t.status === 'finished' ? (
             <button className="btn huge primary" onClick={start} disabled={total <= 0} data-testid="timer-start">
@@ -198,14 +206,6 @@ export function TimerTab() {
 
       <div className="card">
         <h2>새 타이머 설정</h2>
-        <div className="row">
-          <span className="field-label">바로가기</span>
-          {[1, 3, 5, 10].map((m) => (
-            <button key={m} className={`btn big ${total === m * 60 ? 'sel' : ''}`} onClick={() => quick(m)}>
-              {m}분
-            </button>
-          ))}
-        </div>
         <div className="row">
           <span className="field-label">직접 입력</span>
           <input type="number" min={0} max={180} value={min} onChange={(e) => setMin(Math.max(0, Math.min(180, Number(e.target.value) || 0)))} onBlur={() => setDefaults({ lastTimerSec: Math.max(1, total) })} />

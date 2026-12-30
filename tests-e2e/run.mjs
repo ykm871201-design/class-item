@@ -25,7 +25,7 @@ const { _electron: electron } = loadPlaywright();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const electronPath = require(path.join(root, 'node_modules/electron'));
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-e2e-'));
-const shots = path.join(root, 'tests-e2e', 'screenshots');
+const shots = process.env.CT_SHOTS || path.join(root, 'tests-e2e', 'screenshots');
 fs.mkdirSync(shots, { recursive: true });
 
 let passed = 0;
@@ -88,7 +88,10 @@ const updApi = `${updBase}/latest`;
 
 async function launch() {
   const app = await electron.launch({ executablePath: electronPath, args: ['--no-sandbox', root], env: { ...process.env, CT_E2E: '1', CT_USER_DATA: userData, TZ: process.env.TZ, CT_UPDATE_API: updApi, CT_UPDATE_NO_INSTALL: '1', CT_WEATHER_URL: updBase + '/weather', CT_AIR_URL: updBase + '/air', CT_NEIS_URL: updBase + '/neis' } });
-  const teacher = await app.firstWindow();
+  // 실제 확장 모니터에서는 학생 창이 먼저 열릴 수 있다.
+  await app.firstWindow();
+  const teacher = await until(() => app.windows().find(w => w.url().endsWith('/teacher.html')), 10000, '교사 창 없음');
+  await setDisplays(app, false);
   await teacher.waitForSelector('.t-app');
   return { app, teacher };
 }
@@ -148,6 +151,22 @@ await check('모니터 1대: 학생 화면(미리보기 창)에서 Esc → 숨�
   await sleep(500);
   await sw.keyboard.press('Escape');
   await until(async () => !(await swInfo(app)).visible, 3000, '화면 안 Esc로 숨겨지지 않음');
+});
+
+await check('학급을 바꾸면 이전 반의 명단 입력을 새 반에 적용할 수 없음', async () => {
+  await teacher.click('[data-tab=roster]');
+  const original = await teacher.inputValue('[data-testid=class-select]');
+  await teacher.fill('[data-testid=bulk-input]', '1 가학생');
+  const created = await dispatch(app, { type: 'class/add', name: '다른 반' });
+  try {
+    await until(async () => await teacher.inputValue('[data-testid=class-select]') === created.id);
+    assert(await teacher.inputValue('[data-testid=bulk-input]') === '', '이전 반 명단이 남음');
+    assert(await teacher.isDisabled('[data-testid=bulk-append]'), '빈 명단이 등록 가능');
+  } finally {
+    await dispatch(app, { type: 'class/select', id: original });
+    await dispatch(app, { type: 'class/delete', id: created.id });
+  }
+  await until(async () => await teacher.inputValue('[data-testid=bulk-input]') === '1 가학생', 3000, '원래 반의 입력이 사라짐');
 });
 
 await check('명단 붙여넣기 (동명이인 포함 23명)', async () => {

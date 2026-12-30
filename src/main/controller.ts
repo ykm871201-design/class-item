@@ -52,7 +52,7 @@ export class Controller {
       now: () => self.now(),
       notice: (level, message) => self.notice(level, message),
       persistStrict: () => (ports.persistStrict ? ports.persistStrict(self.data) : (ports.persistNow(self.data), true)),
-      showStudent: () => ports.showStudent({ inactive: false, reason: 'teacher' }),
+      showStudent: () => this.present('election'),
       changed: (p) => self.changed(p),
     });
     this.rt = {
@@ -114,6 +114,16 @@ export class Controller {
   }
 
   // ---------- 타이머 / 학생 화면 ----------
+
+  /** 공개본을 변경한 것과 학생이 실제로 볼 수 있는 상태를 구분한다. */
+  private present(content: AppData['studentBase']) {
+    const shown = this.ports.showStudent({ inactive: false, reason: 'teacher' });
+    const sw = this.ports.studentWindowStatus();
+    const t = this.rt.timer;
+    if (!shown || !sw.visible) return 'unavailable';
+    if (t.shown && t.status !== 'idle' && content !== 'widget' && !(content === 'board' && t.mode === 'split')) return 'covered';
+    return sw.mode === 'preview' ? 'preview' : 'display';
+  }
 
   /** 타이머를 학생 화면에서 내린다 (종료 상태면 완전히 닫음) */
   private dismissTimerForOtherView(): void {
@@ -292,6 +302,8 @@ export class Controller {
       }
       case 'class/delete': {
         if (this.data.classes.length <= 1) return { ok: false, error: '학급이 하나뿐이라 삭제할 수 없습니다.' };
+        if (this.data.elections.some(e => e.classId === a.id && e.phase === 'voting'))
+          return { ok: false, error: '이 학급에서 투표가 진행 중입니다. 임원 선거에서 먼저 마감해 주세요.' };
         this.data.classes = this.data.classes.filter((x) => x.id !== a.id);
         if (this.data.currentClassId === a.id) this.selectClass(this.data.classes[0].id);
         return;
@@ -302,15 +314,21 @@ export class Controller {
 
       // ----- 학생 -----
       case 'students/import': {
+        if (a.classId !== undefined && a.classId !== c.id) return { ok: false, error: '학급이 변경되었습니다. 등록할 학급을 다시 확인해 주세요.' };
         const parsed = parseRosterText(String(a.text ?? ''));
         if (parsed.entries.length === 0) return { ok: false, error: '등록할 이름을 찾지 못했습니다.' };
         const r = mergeRoster(c.students, parsed.entries, a.mode === 'replace' ? 'replace' : 'append');
+        const errors = [...r.errors, ...parsed.skipped.map((s) => `해석하지 못한 줄: ${s}`)];
+        if (!r.added || (a.mode === 'replace' && errors.length)) {
+          return { ok: false, error: '명단을 변경하지 않았습니다.\n' + errors.slice(0, 3).join('\n'), errors };
+        }
         c.students = r.students;
         const msgs = this.sanitizeClass(c);
         if (a.mode === 'replace') this.adjustLayoutForCount(c);
-        return { ok: true, added: r.added, errors: [...r.errors, ...msgs, ...parsed.skipped.map((s) => `해석하지 못한 줄: ${s}`)] };
+        return { ok: true, added: r.added, errors: [...errors, ...msgs] };
       }
       case 'student/add': {
+        if (a.classId !== undefined && a.classId !== c.id) return { ok: false, error: '등록할 학급을 확인해 주세요.' };
         if (c.students.length >= MAX_STUDENTS) return { ok: false, error: `한 학급에는 최대 ${MAX_STUDENTS}명까지 등록할 수 있습니다.` };
         const name = String(a.name ?? '').trim();
         if (!name) return { ok: false, error: '이름을 입력해 주세요.' };
@@ -359,12 +377,11 @@ export class Controller {
         this.syncLiveBoard();
         return;
       case 'board/publish':
-        this.publishBoard();
-        return;
+        return { ok: true, output: this.publishBoard() };
       case 'board/setLive':
         // 실시간 반영: 켜는 순간 지금 내용을 학생 화면에 표시하고, 이후 입력은 바로 반영
         this.data.settings.boardLive = !!a.value;
-        if (this.data.settings.boardLive) this.publishBoard();
+        if (this.data.settings.boardLive) return { ok: true, output: this.publishBoard() };
         return;
       case 'board/clearDraft':
         this.data.boardDraft = { ...this.data.boardDraft, text: '' };
@@ -406,8 +423,7 @@ export class Controller {
         if (base === 'seating' && a.confirmed) this.rt.seatingReveal = null;
         // 학생용 위젯은 큰 칸에 타이머를 보여 주므로 진행 중인 타이머를 내리지 않는다
         if (a.dismissTimer !== false && base !== 'widget') this.dismissTimerForOtherView();
-        this.ports.showStudent({ inactive: false, reason: 'teacher' });
-        return;
+        return { ok: true, output: this.present(base) };
       }
 
       // ----- 타이머 -----
@@ -600,12 +616,12 @@ export class Controller {
         const r = drawSeating({ layout: c.seating.layout, students: c.students, fixed: c.seating.fixed, excludeAway: c.seating.excludeAway, emptyPolicy: c.seating.emptyPolicy, today: this.today });
         if (!r.ok) return { ok: false, error: r.error };
         c.seating.draft = { id: newId('a_'), createdAt: now, layout: structuredClone(c.seating.layout), assignment: r.assignment };
-        if (a.reveal) this.revealSeating(c, c.seating.draft);
-        else if (this.rt.seatingReveal?.classId === c.id && this.data.studentBase === 'seating' && a.keepReveal) this.revealSeating(c, c.seating.draft);
+        const reveal = a.reveal || (this.rt.seatingReveal?.classId === c.id && this.data.studentBase === 'seating' && a.keepReveal);
+        const output = reveal ? this.revealSeating(c, c.seating.draft) : undefined;
         const names = displayNames(c.students);
         return {
           ok: true,
-          skippedFixedAway: r.skippedFixedAway.map((f) => names.get(f.studentId)),
+          output, skippedFixedAway: r.skippedFixedAway.map((f) => names.get(f.studentId)),
           issues: r.issues.map((i) => `${names.get(i.studentId) ?? '(삭제된 학생)'} — ${seatLabel(i.seatId)}: ${FIXED_ISSUE_TEXT[i.reason]}`),
           emptySeats: r.emptySeats,
           genderNotes: r.genderNotes,
@@ -616,8 +632,7 @@ export class Controller {
         if (!d) return { ok: false, error: '먼저 자리를 추첨해 주세요.' };
         const bad = this.draftProblems(c);
         if (bad.length) return { ok: false, error: '미리 추첨한 뒤 명단이나 자리 조건이 바뀌어 이 결과를 공개할 수 없습니다. 다시 추첨해 주세요.\n' + bad.join('\n') };
-        this.revealSeating(c, d);
-        return;
+        return { ok: true, output: this.revealSeating(c, d) };
       }
       case 'seating/skip':
         if (this.rt.seatingReveal) this.rt.seatingReveal = { ...this.rt.seatingReveal, animate: false };
@@ -631,7 +646,7 @@ export class Controller {
         return;
       }
       case 'seating/save': {
-        const src = c.seating.draft ?? c.seating.confirmed;
+        const src = a.source === 'confirmed' ? c.seating.confirmed : a.source === 'draft' ? c.seating.draft : c.seating.draft ?? c.seating.confirmed;
         if (!src) return { ok: false, error: '저장할 배치가 없습니다.' };
         const name = String(a.name ?? '').trim() || `${formatDateTimeKo(now)} 배치`;
         c.seating.saved = [...c.seating.saved, { ...structuredClone(src), id: newId('a_'), name: name.slice(0, 40) }].slice(-30);
@@ -670,8 +685,7 @@ export class Controller {
         this.rt.pickerReveal = { revealId: newId('pr_'), animate: a.animate !== false, startedAt: now, names: pickedNames, poolNames: elig.map((s) => names.get(s.id) ?? s.name) };
         this.data.studentBase = 'picker';
         this.dismissTimerForOtherView();
-        this.ports.showStudent({ inactive: false, reason: 'teacher' });
-        return { ok: true, names: pickedNames, allDone: r.allDone, remaining: r.remainingAfter };
+        return { ok: true, output: this.present('picker'), names: pickedNames, allDone: r.allDone, remaining: r.remainingAfter };
       }
       case 'picker/skip':
         if (this.rt.pickerReveal) this.rt.pickerReveal = { ...this.rt.pickerReveal, animate: false };
@@ -806,19 +820,18 @@ export class Controller {
   }
 
   /** 작성 중인 칠판을 학생 화면에 표시 (함께 보기 중이면 타이머는 그대로 두고 문구만 갱신) */
-  private publishBoard(): void {
+  private publishBoard() {
     this.data.boardPublished = { ...this.data.boardDraft };
     // 학생용 위젯을 보여 주는 중이면 화면을 바꾸지 않고 큰 시계 자리에 칠판을 띄운다
     if (this.data.studentBase === 'widget') {
       this.data.studentWidgetMain = 'board';
-      this.ports.showStudent({ inactive: false, reason: 'teacher' });
-      return;
+      return this.present('board');
     }
     if (this.data.studentBase !== 'board') {
       this.data.studentBase = 'board';
       this.rt.seatingReveal = null;
     }
-    this.ports.showStudent({ inactive: false, reason: 'teacher' });
+    return this.present('board');
   }
 
   /** 실시간 반영이 켜져 있으면 작성 내용을 곧바로 공개본에 반영 (학생 화면 전환은 하지 않음) */
@@ -827,7 +840,9 @@ export class Controller {
   }
 
   private selectClass(id: string): void {
-    if (!this.data.classes.some((x) => x.id === id)) return;
+    if (id === this.data.currentClassId || !this.data.classes.some((x) => x.id === id)) return;
+    this.data.electionShownId = null;
+    if (this.data.studentBase === 'election') this.data.studentBase = 'blank';
     this.data.currentClassId = id;
     this.rt.seatingReveal = null;
     this.rt.pickerReveal = null;
@@ -853,11 +868,11 @@ export class Controller {
     return validateFixed(c.seating.layout, c.students, c.seating.fixed).map((i) => `${names.get(i.studentId) ?? '(삭제된 학생)'} — ${seatLabel(i.seatId)}: ${FIXED_ISSUE_TEXT[i.reason]}`);
   }
 
-  private revealSeating(c: ClassRoom, result: SeatingResult): void {
+  private revealSeating(c: ClassRoom, result: SeatingResult) {
     this.rt.seatingReveal = { revealId: newId('sr_'), animate: true, startedAt: this.now(), classId: c.id, result: structuredClone(result) };
     this.data.studentBase = 'seating';
     this.dismissTimerForOtherView();
-    this.ports.showStudent({ inactive: false, reason: 'teacher' });
+    return this.present('seating');
   }
 
   participantsInfo(c: ClassRoom) {

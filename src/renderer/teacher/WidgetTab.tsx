@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { StudentCardId, WidgetCardId } from '../../shared/types';
 import { BOARD_BACKGROUNDS, CALENDAR_COLORS, STUDENT_CARDS, WIDGET_CARDS } from '../../shared/defaults';
 import { REGIONS, SUBJECTS, buildPeriods, fromMin, parseTimetablePaste } from '../../shared/widget';
 import { WEEKDAY_KO } from '../../shared/util';
 import { formatDateTimeKo } from '../../shared/util';
 import { act, api, toast, useAppState } from './api';
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <details className="widget-section" open><summary>{title}</summary>{children}</details>;
+}
 
 export function WidgetTab() {
   const { data, runtime } = useAppState();
@@ -60,35 +64,37 @@ export function WidgetTab() {
         <p className="small muted" style={{ marginBottom: 0 }}>위젯 위쪽 띠를 끌어 옮기고, 가장자리를 끌어 크기를 바꿉니다. 위치와 크기는 기억합니다.</p>
       </div>
 
-      <StudentWidgetSettings />
+      <Section title="학생 화면과 공지"><StudentWidgetSettings /></Section>
 
-      <CalendarSettings />
+      <Section title="구글 캘린더"><CalendarSettings /></Section>
 
-      <TimetableSettings />
+      <Section title="시간표"><TimetableSettings /></Section>
 
-      <div className="grid2">
-        <PeriodSettings />
-        <div>
-          <div className="card">
-            <h2>날씨 지역</h2>
-            <div className="row">
-              <select value={w.weatherRegion} onChange={async (e) => { await upd({ weatherRegion: e.target.value }); call({ type: 'weatherRefresh' }); }} data-testid="weather-region">
-                {REGIONS.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-              <button className="btn sm" onClick={() => call({ type: 'weatherRefresh' })}>
-                지금 받기
-              </button>
-              <span className="small muted">{runtime.widget.weather ? `받은 시각 ${formatDateTimeKo(runtime.widget.weather.fetchedAt)}` : runtime.widget.weatherError ?? ''}</span>
+      <Section title="교시 시각 · 날씨 · 급식">
+        <div className="grid2">
+          <PeriodSettings />
+          <div>
+            <div className="card">
+              <h2>날씨 지역</h2>
+              <div className="row">
+                <select value={w.weatherRegion} onChange={async (e) => { await upd({ weatherRegion: e.target.value }); call({ type: 'weatherRefresh' }); }} data-testid="weather-region">
+                  {REGIONS.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <button className="btn sm" onClick={() => call({ type: 'weatherRefresh' })}>
+                  지금 받기
+                </button>
+                <span className="small muted">{runtime.widget.weather ? `받은 시각 ${formatDateTimeKo(runtime.widget.weather.fetchedAt)}` : runtime.widget.weatherError ?? ''}</span>
+              </div>
+              <p className="small muted" style={{ marginBottom: 0 }}>날씨·미세먼지는 Open-Meteo(무료, 인증키 필요 없음)에서 30분마다 받습니다.</p>
             </div>
-            <p className="small muted" style={{ marginBottom: 0 }}>날씨·미세먼지는 Open-Meteo(무료, 인증키 필요 없음)에서 30분마다 받습니다.</p>
+            <SchoolSettings />
           </div>
-          <SchoolSettings />
         </div>
-      </div>
+      </Section>
     </div>
   );
 }

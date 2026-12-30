@@ -5,6 +5,7 @@
 import type { AppData, Election, ElectionRuntime, StudentElectionView, VoteView } from '../shared/types';
 import { acceptBallot, applySetupPatch, candidateColor, computeResult, ELECTION_LIMITS, makeRunoff, newElection, renumber, setupProblems } from '../shared/election';
 import { newId } from '../shared/util';
+import { newClass } from '../shared/defaults';
 import { hashPin, PIN_RULE, PinGuard } from './pin';
 
 type Result = { ok: boolean; error?: string; [k: string]: unknown } | void;
@@ -15,7 +16,7 @@ export interface ElectionHost {
   notice(level: 'info' | 'warn' | 'error', message: string): void;
   /** 바로 디스크에 저장하고 성공 여부를 돌려준다 */
   persistStrict(): boolean;
-  showStudent(): boolean;
+  showStudent(): 'display' | 'preview' | 'unavailable' | 'covered';
   changed(persist: boolean): void;
 }
 
@@ -37,10 +38,20 @@ export class Elections {
   /** 앱 시작(또는 데이터 가져오기) 때: 제출 기록 없이 열려 있던 투표 기회는 무효로 하고 알린다 */
   recoverOnLoad(): void {
     for (const e of this.data.elections) {
+      if (e.phase === 'voting' && !this.data.classes.some(c => c.id === e.classId)) {
+        const cls = newClass(`복구 학급 ${this.data.classes.length + 1}`);
+        cls.id = e.classId;
+        this.data.classes.push(cls);
+        this.host.notice('warn', `삭제된 학급의 투표 기록을 보존했습니다. ‘${cls.name}’의 임원 선거에서 PIN으로 투표를 마감해 주세요.`);
+      }
       if (e.openBallot) {
         e.openBallot = null;
         this.host.notice('warn', `‘${e.title} · ${e.position}’: 앱이 다시 시작되기 전에 열려 있던 투표 기회 1건은 제출 기록이 없어 세지 않았습니다. 그 학생은 ‘투표 완료’ 화면을 보지 못했으므로 다시 투표하게 해 주세요.`);
       }
+    }
+    if (this.find(this.data.electionShownId)?.classId !== this.data.currentClassId) {
+      this.data.electionShownId = null;
+      if (this.data.studentBase === 'election') this.data.studentBase = 'blank';
     }
     this.unsavedToken = null;
     this.rt.unsaved = false;
@@ -197,21 +208,20 @@ export class Elections {
       case 'election/show': {
         // 학생 화면(TV)에 선거 안내(또는 공개한 결과)를 띄운다
         const e = this.find(a.id);
-        if (!e) return { ok: false, error: '선거를 찾을 수 없습니다.' };
+        if (!e || e.classId !== this.data.currentClassId) return { ok: false, error: '현재 학급의 선거를 선택해 주세요.' };
         this.data.electionShownId = e.id;
         this.data.studentBase = 'election';
-        this.host.showStudent();
-        return;
+        return { ok: true, output: this.host.showStudent() };
       }
       case 'election/publish': {
         const e = this.find(a.id);
+        if (e?.classId !== this.data.currentClassId) return { ok: false, error: '현재 학급의 선거를 선택해 주세요.' };
         if (!e || (e.phase !== 'closed' && e.phase !== 'published')) return { ok: false, error: '투표를 마감한 뒤에 결과를 공개할 수 있습니다.' };
         e.phase = 'published';
         e.publishedAt = now;
         this.data.electionShownId = e.id;
         this.data.studentBase = 'election';
-        this.host.showStudent();
-        return { ok: true };
+        return { ok: true, output: this.host.showStudent() };
       }
       case 'election/unpublish': {
         const e = this.find(a.id);
@@ -310,7 +320,7 @@ export class Elections {
   studentView(): StudentElectionView | null {
     if (this.data.studentBase !== 'election') return null;
     const e = this.find(this.data.electionShownId);
-    if (!e) return null;
+    if (!e || e.classId !== this.data.currentClassId) return null;
     const result =
       e.phase === 'published'
         ? (() => {

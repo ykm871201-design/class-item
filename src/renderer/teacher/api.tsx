@@ -28,7 +28,7 @@ const listeners = new Set<(t: Toast[]) => void>();
 let seq = 1;
 export function toast(text: string, kind: ToastKind = 'info', ms = 4500) {
   const t = { id: seq++, kind, text };
-  toasts = [...toasts.slice(-3), t];
+  toasts = [...toasts.filter(x => x.kind !== 'ok').slice(-2), t];
   listeners.forEach((l) => l(toasts));
   setTimeout(() => dismissToast(t.id), kind === 'err' ? Math.max(ms, 7000) : ms);
 }
@@ -51,6 +51,9 @@ export function useToasts(): Toast[] {
 export async function act(type: string, payload: Record<string, any> = {}, okText?: string) {
   const r = await api().dispatch({ type, ...payload });
   if (!r.ok && r.error) toast(r.error, 'err');
+  else if (r.output === 'unavailable') toast('학생 창을 표시하지 못했습니다. 디스플레이를 연결하거나 미리보기 창을 열어 주세요.', 'warn');
+  else if (r.output === 'preview') toast('미리보기 창에만 표시했습니다.', 'info');
+  else if (r.output === 'covered') toast('타이머를 닫으면 선택한 화면이 보입니다.', 'info');
   else if (r.ok && okText) toast(okText, 'ok', 2500);
   return r;
 }

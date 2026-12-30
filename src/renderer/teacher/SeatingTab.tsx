@@ -58,7 +58,8 @@ export function SeatingTab() {
       if (r.skippedFixedAway?.length) msgs.push(`결석·제외로 이번 배치에서 빠진 고정 학생: ${r.skippedFixedAway.join(', ')}`);
       if (r.emptySeats > 0) msgs.push(`빈자리 ${r.emptySeats}석`);
       if (r.genderNotes?.length) msgs.push(...r.genderNotes);
-      toast((reveal ? '추첨하여 학생 화면에 공개했습니다.' : '추첨했습니다. 교사 화면에서만 보입니다.') + (msgs.length ? '\n' + msgs.join('\n') : ''), 'ok', 5000);
+      const summary = !reveal ? '추첨했습니다. 교사 화면에서만 보입니다.' : r.output === 'display' ? '추첨하여 학생 화면에 공개했습니다.' : '';
+      if (summary || msgs.length) toast([summary, ...msgs].filter(Boolean).join('\n'), 'ok', 5000);
     }
   };
 
@@ -231,7 +232,7 @@ export function SeatingTab() {
               const fixedAway = fixedStu ? awayLabel(fixedStu, today) : null;
               const g = off ? undefined : gmap[seat.id];
               return (
-                <div
+                <button
                   key={seat.id}
                   className={`t-seat${off ? ' off' : ''}${g ? ` g-${g === 'M' ? 'm' : 'f'}` : ''}${fixedSid ? ' fixed' : ''}${bad ? ' bad' : ''}${pop?.seatId === seat.id ? ' picked' : ''}${!assigned && result ? ' empty-draft' : ''}`}
                   style={{ gridColumn: grid.seatTrack[seat.c] + 1, gridRow: seat.r + 1 }}
@@ -251,7 +252,7 @@ export function SeatingTab() {
                       {names.get(fixedSid)} 고정{fixedAway ? ` (${fixedAway})` : ''}
                     </span>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -274,39 +275,42 @@ export function SeatingTab() {
         </div>
       </div>
 
-      <div className="card">
-        <h2>추첨과 공개</h2>
-        {draftProblems.length > 0 && (
-          <div className="alert warn" data-testid="draft-stale">
-            미리 추첨한 뒤 명단이나 자리 조건이 바뀌어 이 결과는 공개·확정할 수 없습니다. ‘다시 섞기’나 ‘미리 추첨’으로 새로 뽑아 주세요.
-            {'\n' + draftProblems.map((x) => '· ' + x).join('\n')}
+      {show === 'confirmed' ? (
+        <div className="card row">
+          <button className="btn primary big" onClick={() => act('student/base', { base: 'seating', confirmed: true })}>확정 배치 다시 표시</button>
+          <button className="btn" onClick={() => setShow('draft')}>최근 추첨 결과로 돌아가기</button>
+        </div>
+      ) : (
+        <div className="card">
+          <h2>미리 추첨 → 검토 → 공개 → 확정</h2>
+          {draftProblems.length > 0 && (
+            <div className="alert warn" data-testid="draft-stale">
+              미리 추첨한 뒤 명단이나 자리 조건이 바뀌어 이 결과는 공개·확정할 수 없습니다. ‘다시 섞기’나 ‘미리 추첨’으로 새로 뽑아 주세요.
+              {'\n' + draftProblems.map((x) => '· ' + x).join('\n')}
+            </div>
+          )}
+          <div className="row">
+            <button className="btn huge" onClick={() => draw(false)} disabled={!!pre.error} data-testid="seat-draw-preview">
+              미리 추첨 (교사만 보기)
+            </button>
+            <button className="btn huge primary" onClick={() => act('seating/reveal')} disabled={!cfg.draft || draftProblems.length > 0} data-testid="seat-reveal">
+              학생 화면에 공개
+            </button>
+            <button className="btn big ok" disabled={!cfg.draft || draftProblems.length > 0} onClick={() => act('seating/confirm', {}, '배치를 확정했습니다.')} data-testid="seat-confirm">이 배치로 확정</button>
           </div>
-        )}
-        <div className="row">
-          <button className="btn huge" onClick={() => draw(false)} disabled={!!pre.error} data-testid="seat-draw-preview">
-            미리 추첨 (교사만 보기)
-          </button>
-          <button className="btn huge primary" onClick={() => act('seating/reveal')} disabled={!cfg.draft || draftProblems.length > 0} data-testid="seat-reveal">
-            학생 화면에 공개
-          </button>
-          <button className="btn huge primary" onClick={() => draw(true)} disabled={!!pre.error} data-testid="seat-draw-reveal">
-            바로 추첨·공개
-          </button>
+          <div className="row">
+            <button className="btn big" onClick={() => draw(!!revealedIsDraft)} disabled={!!pre.error || !cfg.draft}>
+              🔀 다시 섞기{revealedIsDraft ? ' (공개 중)' : ''}
+            </button>
+            <button className="btn big" onClick={() => act('seating/skip')} disabled={!animating}>
+              ⏭ 연출 건너뛰기
+            </button>
+            <button className="btn" onClick={() => draw(true)} disabled={!!pre.error} data-testid="seat-draw-reveal">새로 추첨하고 바로 공개</button>
+            {cfg.confirmed && <span className="small muted">확정: {formatDateTimeKo(cfg.confirmed.createdAt)}</span>}
+          </div>
+          <p className="small muted">다시 섞기와 재추첨을 해도 고정 자리 설정은 그대로 유지됩니다.</p>
         </div>
-        <div className="row">
-          <button className="btn big" onClick={() => draw(!!revealedIsDraft)} disabled={!!pre.error || !cfg.draft}>
-            🔀 다시 섞기{revealedIsDraft ? ' (공개 중)' : ''}
-          </button>
-          <button className="btn big" onClick={() => act('seating/skip')} disabled={!animating}>
-            ⏭ 연출 건너뛰기
-          </button>
-          <button className="btn big ok" disabled={!cfg.draft || draftProblems.length > 0} onClick={() => act('seating/confirm', {}, '배치를 확정했습니다.')} data-testid="seat-confirm">
-            ✔ 이 배치로 확정
-          </button>
-          {cfg.confirmed && <span className="small muted">확정: {formatDateTimeKo(cfg.confirmed.createdAt)}</span>}
-        </div>
-        <p className="small muted">다시 섞기와 재추첨을 해도 고정 자리 설정은 그대로 유지됩니다.</p>
-      </div>
+      )}
 
       <div className="grid2">
         <FixedList cls={cls} names={names} today={today} />
@@ -316,13 +320,13 @@ export function SeatingTab() {
             <input type="text" value={saveName} placeholder="예: 11월 자리" onChange={(e) => setSaveName(e.target.value)} style={{ flex: 1 }} />
             <button
               className="btn"
-              disabled={!cfg.draft && !cfg.confirmed}
+              disabled={!result}
               onClick={async () => {
-                const r = await act('seating/save', { name: saveName }, '배치를 저장했습니다.');
+                const r = await act('seating/save', { name: saveName, source: show }, '배치를 저장했습니다.');
                 if (r.ok) setSaveName('');
               }}
             >
-              최근 결과 저장
+              {show === 'confirmed' ? '확정 배치 저장' : '최근 결과 저장'}
             </button>
           </div>
           <table className="list" style={{ marginTop: 8 }}>

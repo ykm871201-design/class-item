@@ -12,6 +12,8 @@ import { FitText } from './FitText';
 import { useNow, useSize, useFontsReady } from './hooks';
 
 const LINE_HEIGHT = 1.3;
+// 맑은 고딕의 큰 글자 경계가 줄 높이(1.3em)를 넘어 첫 줄 위가 잘리지 않도록 한다.
+const SPLIT_LINE_HEIGHT = 1.36;
 const SEAT_SHUFFLE_MS = 2000;
 const PICK_SHUFFLE_MS = 1800;
 
@@ -92,7 +94,7 @@ function LBoardArea({ board, w, h, cutW, cutH }: { board: StudentBoardView; w: n
   const fit = useMemo(() => {
     if (!board.text.trim()) return { px: 16, offset: 0 };
     const max = board.autoFit ? h * 0.4 : (h * board.fontSize) / 100;
-    return fitLShape(board.text, { width: innerW, height: innerH, cutW: cw, cutH: ch }, max, { bold: board.bold, align: board.align, lineHeight: LINE_HEIGHT }, board.vAlign ?? 'middle');
+    return fitLShape(board.text, { width: innerW, height: innerH, cutW: cw, cutH: ch }, max, { bold: board.bold, align: board.align, lineHeight: SPLIT_LINE_HEIGHT }, board.vAlign ?? 'middle');
   }, [board, innerW, innerH, cw, ch, h]);
   return (
     <div className="st-board" style={{ background: board.bg, color: board.color, padding: pad, width: w, height: h }}>
@@ -104,7 +106,7 @@ function LBoardArea({ board, w, h, cutW, cutH }: { board: StudentBoardView; w: n
           className="st-lbox-text"
           data-testid="board-text"
           data-valign={board.vAlign ?? 'middle'}
-          style={{ fontSize: fit.px, fontWeight: board.bold ? 800 : 500, textAlign: board.align, lineHeight: LINE_HEIGHT }}
+          style={{ fontSize: fit.px, fontWeight: board.bold ? 800 : 500, textAlign: board.align, lineHeight: SPLIT_LINE_HEIGHT }}
         >
           {board.text}
         </div>
@@ -513,11 +515,11 @@ function ElectionBoard({ e }: { e: StudentElectionView }) {
       <div className="st-elect" data-testid="st-election" data-phase="published">
         {head}
         {e.priorWinners.length > 0 && <div className="st-elect-note">1차 투표 당선: {e.priorWinners.join(', ')}</div>}
-        <div className="st-elect-rows">
+        <div className={`st-elect-rows${r.rows.length > 6 ? ' compact' : ''}`} style={{ gridTemplateRows: `repeat(${Math.max(1, r.rows.length > 6 ? Math.ceil(r.rows.length / 2) : r.rows.length)}, minmax(0, 1fr))` }}>
           {r.rows.map((x) => (
             <div key={x.number} className={`st-elect-row${x.elected ? ' won' : ''}`} style={{ ['--c' as any]: x.color }} data-result-num={x.number}>
               <span className="st-elect-num">{x.number}</span>
-              <span className="st-elect-name">{x.name}</span>
+              <FitText className="st-elect-name" text={x.name} ratio={0.55} />
               <div className="st-elect-bar">
                 <div style={{ width: `${(x.votes / max) * 100}%` }} />
               </div>
@@ -538,11 +540,11 @@ function ElectionBoard({ e }: { e: StudentElectionView }) {
   return (
     <div className="st-elect" data-testid="st-election" data-phase={e.phase}>
       {head}
-      <div className="st-elect-cands" style={{ gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, auto))` }}>
+      <div className="st-elect-cands" style={{ gridTemplateColumns: `repeat(${Math.max(1, cols)}, minmax(0, 1fr))` }}>
         {e.candidates.map((c) => (
           <div key={c.number} className="st-elect-cand" style={{ ['--c' as any]: c.color }}>
             <span className="st-elect-num">{c.number}</span>
-            <span className="st-elect-name">{c.name}</span>
+            <FitText className="st-elect-name" text={c.name} ratio={0.55} />
           </div>
         ))}
       </div>
