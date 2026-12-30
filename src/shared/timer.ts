@@ -62,12 +62,15 @@ export function startTimer(o: StartOptions, now: number): TimerState {
 
 export function pauseTimer(t: TimerState, now: number): TimerState {
   if (t.status !== 'running') return t;
-  return { ...t, status: 'paused', remainingMs: Math.max(0, t.endAt - now), endAt: 0 };
+  const remainingMs = Math.max(0, t.endAt - now);
+  // 이미 울린 초는 유지하고, 아직 시작하지 않은 예약만 재개 때 다시 잡는다.
+  const alerted = t.alerted.filter(key => key === 'end' ? remainingMs === 0 : !key.startsWith('s') || Number(key.slice(1)) * 1000 >= remainingMs);
+  return { ...t, status: 'paused', remainingMs, alerted, endAt: 0 };
 }
 
 export function resumeTimer(t: TimerState, now: number): TimerState {
   if (t.status !== 'paused') return t;
-  return { ...t, status: 'running', endAt: now + t.remainingMs };
+  return { ...t, status: 'running', runId: newId('t_'), endAt: now + t.remainingMs };
 }
 
 /** 처음 길이로 되돌림 (멈춘 상태) */

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FullState, SoundId } from '../../shared/types';
 import { ScaledStudentScreen } from '../common/StudentScreen';
 import { StateCtx, act, api, dismissToast, toast, useAppState, useToasts } from './api';
-import { playSound } from './sound';
+import { cancelPendingSounds, playSound } from './sound';
 import { nextRun } from '../../shared/schedule';
 import { formatClock, formatDateTimeKo } from '../../shared/util';
 import { useNow } from '../common/hooks';
@@ -24,7 +24,7 @@ const TABS: { id: Tab; label: string; ico: string }[] = [
   { id: 'schedule', label: '예약', ico: '⏰' },
   { id: 'seating', label: '자리 배치', ico: '🪑' },
   { id: 'picker', label: '발표 뽑기', ico: '🎯' },
-  { id: 'election', label: '학급임원선거', ico: '🗳️' },
+  { id: 'election', label: '임원 선거', ico: '🗳️' },
   { id: 'roster', label: '학생 명단', ico: '👥' },
   { id: 'widget', label: '위젯', ico: '🗓️' },
   { id: 'settings', label: '설정', ico: '⚙️' },
@@ -43,14 +43,23 @@ function App() {
 
   useEffect(() => {
     api().getState().then(setState);
-    const off1 = api().onState(setState);
+    let lastRun: string | undefined;
+    const off1 = api().onState(next => {
+      const t = next.runtime.timer;
+      if (t.status === 'paused' || t.status === 'idle' || (lastRun !== undefined && lastRun !== t.runId)) {
+        cancelPendingSounds();
+        played.current.clear();
+      }
+      lastRun = t.runId;
+      setState(next);
+    });
     const off3 = api().onNav((t) => setTab(t as Tab));
     // 타이머 종료 알림음: 같은 타이머 실행(runId)에 대해 한 번만 재생
     const off2 = api().onSound((p) => {
       if (played.current.has(p.runId)) return;
       played.current.add(p.runId);
       (window.__soundPlays ||= []).push(p.runId);
-      playSound(p.sound as SoundId | 'tick', p.volume, p.at);
+      playSound(p.sound as SoundId | 'tick', p.volume, p.at, true);
     });
     return () => {
       off1();
@@ -71,23 +80,23 @@ function App() {
     <StateCtx.Provider value={state}>
       <div className="t-app">
         <TopBar setTab={setTab} />
+        <div><TimerFinishedBanner /></div>
         <div className="t-body">
-          <nav className="t-nav">
+          <nav className="t-nav" aria-label="교실 도구">
             {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} data-tab={t.id}>
-                <span className="ico">{t.ico}</span>
+              <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)} data-tab={t.id}>
+                <span className="ico" aria-hidden="true">{t.ico}</span>
                 {t.label}
                 {t.id === 'schedule' && <UnreadBadge />}
                 {t.id === 'settings' && state.runtime.update.status === 'available' && <span className="badge" title="새 버전이 있습니다">새 버전</span>}
               </button>
             ))}
           </nav>
-          <main className="t-main">
-            <TimerFinishedBanner />
+          <main className="t-main" key={tab}>
             {tab === 'board' && <BoardTab />}
             {tab === 'timer' && <TimerTab />}
             {tab === 'schedule' && <ScheduleTab />}
-            {tab === 'seating' && <SeatingTab />}
+            {tab === 'seating' && <SeatingTab key={state.data.currentClassId} />}
             {tab === 'picker' && <PickerTab />}
             {tab === 'election' && <ElectionTab />}
             {tab === 'roster' && <RosterTab />}
@@ -110,10 +119,10 @@ function TimerFinishedBanner() {
   if (t.status !== 'finished') return null;
   const ago = t.finishedAt ? formatClock(Math.max(0, now - t.finishedAt)) : '';
   return (
-    <div className="alert err timer-finished-banner" data-testid="timer-finished-banner">
+    <div className="alert err timer-finished-banner" role="status" data-testid="timer-finished-banner">
       <b>⏰ 타이머가 끝났습니다{t.activity ? ` (${t.activity})` : ''}</b>
       {ago && <span className="small"> · 끝난 지 {ago}</span>}
-      <span className="small">{t.shown ? ' · 학생 화면에 ‘시간이 끝났어요!’가 닫을 때까지 그대로 보입니다.' : ''}</span>
+      <span className="small">{t.shown && runtime.studentWindow.visible && runtime.studentWindow.mode === 'display' ? ' · 학생 화면에 종료 안내가 표시됩니다.' : ''}</span>
       <button className="btn sm danger" style={{ marginLeft: 'auto' }} onClick={() => act('timer/close')}>
         종료 화면 닫기
       </button>
@@ -166,13 +175,13 @@ function TopBar({ setTab }: { setTab: (t: Tab) => void }) {
         </button>
       )}
       <span className="spacer" />
-      <span className={`t-chip ${next ? 'on' : ''}`} style={{ cursor: 'pointer' }} onClick={() => setTab('schedule')} title="다음 예약">
+      <button className={`t-chip ${next ? 'on' : ''}`} onClick={() => setTab('schedule')} title="다음 예약">
         <span className="dot" />
-        {next ? `다음 예약: ${formatDateTimeKo(next.at)} ${next.name}` : '예정된 예약 없음'}
-      </span>
+        <span>{next ? `다음 예약: ${formatDateTimeKo(next.at)} ${next.name}` : '예정된 예약 없음'}</span>
+      </button>
       <span className="t-chip on" title="창을 닫아도 알림 영역에서 계속 실행되며 예약을 감시합니다">
         <span className="dot" />
-        백그라운드 실행 중 · 예약 {activeCount}개 감시
+        <span className="background-label">백그라운드 실행 중 · </span>예약 {activeCount}개
       </span>
     </header>
   );
@@ -195,8 +204,7 @@ function SidePanel({ setTab }: { setTab: (t: Tab) => void }) {
         <ScaledStudentScreen view={v} />
       </div>
       <div className="t-preview-note">
-        지금 학생 화면: <b>{desc}</b>
-        {!sw.visible && ' (학생 창 숨김)'}
+        {!sw.visible ? '학생 창 숨김' : sw.mode === 'preview' ? '미리보기 전용' : '학생 화면'} · <b>{desc}</b>
         {sw.alwaysOnTop && ' · 맨 위 고정'}
       </div>
       {sw.visible && sw.escHides && (
@@ -233,7 +241,7 @@ function SidePanel({ setTab }: { setTab: (t: Tab) => void }) {
       )}
       {v.timer && (
         <button className="btn big danger" onClick={() => act('timer/close')}>
-          타이머 닫기 (이전 화면으로)
+          타이머 닫기
         </button>
       )}
       {!sw.displayAvailable && sw.mode !== 'preview' && (

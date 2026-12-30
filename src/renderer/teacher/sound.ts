@@ -23,12 +23,21 @@ function tone(c: AudioContext, out: AudioNode, freq: number, start: number, dur:
 
 export type AnySound = SoundId | 'tick';
 
+// 미리 듣기는 그대로 두고 실제 타이머에서 아직 시작하지 않은 소리만 취소한다.
+const scheduled = new Map<GainNode, number>();
+export function cancelPendingSounds() {
+  for (const [gain, start] of scheduled) {
+    if (start > gain.context.currentTime) gain.disconnect();
+  }
+  scheduled.clear();
+}
+
 /**
  * 한 번 재생. 반환값: 재생 길이(초)
  * at(epoch ms)을 주면 그 시각에 맞춰 오디오 시계로 예약 재생한다 (예고음 간격이 고르게 들리도록).
  * 이미 지난 시각이면 바로 재생.
  */
-export function playSound(id: AnySound, volume: number, at?: number): number {
+export function playSound(id: AnySound, volume: number, at?: number, timer = false): number {
   if (id === 'none' || volume <= 0) return 0;
   const c = ac();
   const master = c.createGain();
@@ -36,6 +45,10 @@ export function playSound(id: AnySound, volume: number, at?: number): number {
   master.connect(c.destination);
   const delay = at ? Math.min(2, Math.max(0, (at - Date.now()) / 1000)) : 0;
   const t = c.currentTime + 0.02 + delay;
+  if (timer && delay > 0) {
+    for (const [node, start] of scheduled) if (start <= c.currentTime) scheduled.delete(node);
+    scheduled.set(master, t);
+  }
   switch (id) {
     case 'chime': {
       // 딩-동-댕

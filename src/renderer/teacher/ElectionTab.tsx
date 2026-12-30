@@ -1,6 +1,6 @@
 // 학급임원선거: 설정 → 투표 진행 → 투표 마감·결과 확인 → 결과 공개
 // 투표 중에는 득표 데이터가 이 화면으로 오지 않는다 (마감 후에만).
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Election } from '../../shared/types';
 import { computeResult, ELECTION_LIMITS, PHASE_LABEL, setupProblems } from '../../shared/election';
 import { act, api, toast, useAppState } from './api';
@@ -169,7 +169,8 @@ function ElectionDetail({ e, ask, onSelect }: { e: Election; ask: (m: Omit<Modal
   const available = students.filter((s) => !e.candidates.some((c) => c.studentId === s.id)).sort((a, b) => a.number - b.number || a.name.localeCompare(b.name, 'ko'));
   const parent = e.runoff ? data.elections.find((x) => x.id === e.runoff!.parentId) : undefined;
   const child = e.runoffChildId ? data.elections.find((x) => x.id === e.runoffChildId) : undefined;
-  const shownOnTv = data.studentBase === 'election' && data.electionShownId === e.id && runtime.studentWindow.visible;
+  const shownOnTv = data.studentBase === 'election' && data.electionShownId === e.id && runtime.studentWindow.visible &&
+    runtime.studentWindow.mode === 'display' && !(runtime.timer.shown && runtime.timer.status !== 'idle');
   const voteOpen = runtime.election.vote.open;
 
   const start = async () => {
@@ -475,13 +476,20 @@ function ResultView({ e, child, onRunoff, onSelect }: { e: Election; child?: Ele
 }
 
 function ConfirmModal({ req, onDone }: { req: ModalReq; onDone: (r: { pin: string } | null) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    el.querySelector<HTMLInputElement>('input[type=password]')?.focus();
+    return () => el.close();
+  }, []);
   const [pin, setPin] = useState('');
   const [checked, setChecked] = useState(false);
   const ready = (!req.pin || /^\d{4,8}$/.test(pin)) && (!req.check || checked);
   return (
-    <div className="t-modal-back" onClick={() => onDone(null)}>
+    <dialog ref={dialog} className="t-modal-dialog" aria-labelledby="el-modal-title" onCancel={() => onDone(null)} onClick={() => onDone(null)}>
       <div className="t-modal" onClick={(ev) => ev.stopPropagation()} data-testid="el-modal">
-        <h2>{req.title}</h2>
+        <h2 id="el-modal-title">{req.title}</h2>
         <p style={{ whiteSpace: 'pre-line' }}>{req.detail}</p>
         {req.check && (
           <label className="inline" style={{ margin: '8px 0' }}>
@@ -494,6 +502,7 @@ function ConfirmModal({ req, onDone }: { req: ModalReq; onDone: (r: { pin: strin
             <span className="field-label">선거 관리 PIN</span>
             <input
               type="password"
+              aria-label="선거 관리 PIN"
               inputMode="numeric"
               autoFocus
               value={pin}
@@ -513,6 +522,6 @@ function ConfirmModal({ req, onDone }: { req: ModalReq; onDone: (r: { pin: strin
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

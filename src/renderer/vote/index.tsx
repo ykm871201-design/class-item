@@ -235,7 +235,7 @@ function Ballot({ view, selected, hint, onToggle, onAbstain, onNext }: { view: V
         </div>
         <div className="vote-rule">{e.maxChoices === 1 ? '한 명을 골라 주세요' : `최대 ${e.maxChoices}명까지 고를 수 있어요`}</div>
       </header>
-      <div className="vote-cands" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+      <div className={`vote-cands${n > 6 ? ' compact' : ''}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {e.candidates.map((c) => {
           const on = selected.includes(c.id);
           return (
@@ -249,7 +249,7 @@ function Ballot({ view, selected, hint, onToggle, onAbstain, onNext }: { view: V
             >
               <span className="vote-num">{c.number}</span>
               <span className="vote-name">{c.name}</span>
-              <span className="vote-mark">{on ? '✔ 선택함' : '누르면 선택'}</span>
+              <span className="vote-mark" aria-hidden="true">{on ? '✔ 선택함' : '누르면 선택'}</span>
             </button>
           );
         })}
@@ -258,6 +258,7 @@ function Ballot({ view, selected, hint, onToggle, onAbstain, onNext }: { view: V
         <div className="vote-count">
           <span>
             선택 <b>{selected.length}</b> / {e.maxChoices}
+            <span className="vote-total"> · 후보 {n}명</span>
           </span>
           {hint && <span className="vote-hint">{hint}</span>}
         </div>

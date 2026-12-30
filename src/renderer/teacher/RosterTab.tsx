@@ -1,20 +1,32 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Student } from '../../shared/types';
-import { MAX_STUDENTS, MIN_STUDENTS, parseRosterText } from '../../shared/roster';
+import { MAX_STUDENTS, MIN_STUDENTS, mergeRoster, parseRosterText } from '../../shared/roster';
 import { localDateKey } from '../../shared/util';
 import { act, api, toast, useAppState } from './api';
 
 export function RosterTab() {
+  // 한 번에 붙여넣은 내용은 이 탭을 떠날 때까지 학급별로 보관한다.
+  const { data } = useAppState();
+  const id = data.currentClassId!;
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  return <ClassRoster key={id} bulk={drafts[id] ?? ''} setBulk={text => setDrafts(prev => ({ ...prev, [id]: text }))} />;
+}
+
+function ClassRoster({ bulk, setBulk }: { bulk: string; setBulk: (text: string) => void }) {
   const { data, runtime } = useAppState();
   const cls = data.classes.find((c) => c.id === data.currentClassId)!;
   const today = localDateKey(runtime.now);
   const [newClass, setNewClass] = useState('');
   const [rename, setRename] = useState<string | null>(null);
-  const [bulk, setBulk] = useState('');
   const [num, setNum] = useState('');
   const [name, setName] = useState('');
   const [gender, setGender] = useState<'' | 'M' | 'F'>('');
   const parsed = useMemo(() => parseRosterText(bulk), [bulk]);
+  const replacement = useMemo(() => mergeRoster(cls.students, parsed.entries, 'replace'), [cls.students, parsed]);
+  const removed = cls.students.filter(s => !replacement.students.some(x => x.id === s.id)).length;
+  const added = replacement.students.length - cls.students.length + removed;
+  const invalid = parsed.skipped.length + replacement.errors.length;
+  const voting = data.elections.some(e => e.classId === cls.id && e.phase === 'voting');
   const dupNames = useMemo(() => {
     const m = new Map<string, number>();
     cls.students.forEach((s) => m.set(s.name, (m.get(s.name) ?? 0) + 1));
@@ -23,10 +35,10 @@ export function RosterTab() {
 
   const doImport = async (mode: 'append' | 'replace') => {
     if (mode === 'replace' && cls.students.length > 0) {
-      const ok = await api().confirm({ message: `‘${cls.name}’ 명단을 붙여넣은 목록으로 바꿀까요?`, detail: '번호와 이름이 같은 학생은 기존 설정(고정 자리 등)이 유지되고, 목록에 없는 학생은 삭제됩니다.', ok: '명단 교체' });
+      const ok = await api().confirm({ message: `‘${cls.name}’ 명단을 교체할까요?`, detail: `추가 ${added}명 · 삭제 ${removed}명 · 교체 후 ${replacement.students.length}명\n번호와 이름이 같은 학생은 고정 자리 등 기존 설정을 유지합니다.`, ok: '명단 교체' });
       if (!ok) return;
     }
-    const r = await act('students/import', { text: bulk, mode });
+    const r = await act('students/import', { classId: cls.id, text: bulk, mode });
     if (r.ok) {
       setBulk('');
       toast(`${r.added}명을 등록했습니다.` + (r.errors?.length ? '\n' + r.errors.join('\n') : ''), r.errors?.length ? 'warn' : 'ok', 7000);
@@ -65,13 +77,14 @@ export function RosterTab() {
           )}
           <button
             className="btn danger"
-            disabled={data.classes.length <= 1}
+            disabled={data.classes.length <= 1 || voting}
             onClick={async () => {
               if (await api().confirm({ message: `‘${cls.name}’ 학급을 삭제할까요?`, detail: '학생 명단, 자리 배치, 발표 기록이 모두 삭제되며 되돌릴 수 없습니다.', ok: '삭제' })) act('class/delete', { id: cls.id }, '학급을 삭제했습니다.');
             }}
           >
             학급 삭제
           </button>
+          {voting && <span className="small">임원 선거에서 투표를 마감한 뒤 삭제할 수 있습니다.</span>}
           <span style={{ flex: 1 }} />
           <input type="text" placeholder="새 학급 이름 (예: 5학년 2반)" value={newClass} maxLength={30} onChange={(e) => setNewClass(e.target.value)} />
           <button className="btn primary" onClick={async () => (await act('class/add', { name: newClass }, '학급을 추가했습니다.')).ok && setNewClass('')}>
@@ -96,7 +109,7 @@ export function RosterTab() {
               maxLength={20}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={async (e) => {
-                if (e.key === 'Enter' && (await act('student/add', { number: num, name, gender: gender || null })).ok) {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && (await act('student/add', { classId: cls.id, number: num, name, gender: gender || null })).ok) {
                   setName('');
                   setNum('');
                 }
@@ -111,7 +124,7 @@ export function RosterTab() {
               className="btn primary"
               disabled={cls.students.length >= MAX_STUDENTS}
               onClick={async () => {
-                if ((await act('student/add', { number: num, name, gender: gender || null })).ok) {
+                if ((await act('student/add', { classId: cls.id, number: num, name, gender: gender || null })).ok) {
                   setName('');
                   setNum('');
                 }
@@ -151,7 +164,7 @@ export function RosterTab() {
         </div>
 
         <div className="card">
-          <h2>명단 한 번에 등록</h2>
+          <h2>명단 한 번에 등록 · {cls.name}</h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             엑셀에서 <b>번호·이름(·성별) 열</b>을 복사해 붙여넣거나, 이름을 한 줄에 하나씩 입력하세요. 번호가 없으면 자동으로 매깁니다. 성별은 ‘남/여’로 적으면 함께 등록됩니다.
           </p>
@@ -160,14 +173,16 @@ export function RosterTab() {
             <div className="small" style={{ margin: '6px 0' }}>
               인식한 학생 {parsed.entries.length}명: {parsed.entries.slice(0, 12).map((e) => `${e.number ?? '?'}.${e.name}${e.gender ? `(${e.gender === 'M' ? '남' : '여'})` : ''}`).join(', ')}
               {parsed.entries.length > 12 && ' …'}
-              {parsed.skipped.length > 0 && <div style={{ color: 'var(--warn)' }}>해석하지 못한 줄 {parsed.skipped.length}개</div>}
+              {invalid ? <div className="alert warn" role="alert">교체 전 오류 {invalid}건을 수정해 주세요.
+                {[...replacement.errors, ...parsed.skipped.map(line => '인식하지 못한 줄 · ' + line)].map((msg,i) => <div key={i}>{msg}</div>)}
+              </div> : <div className="alert info">교체 시 추가 {added}명 · 삭제 {removed}명 · 총 {replacement.students.length}명</div>}
             </div>
           )}
           <div className="row">
             <button className="btn primary" disabled={!parsed.entries.length} onClick={() => doImport('append')} data-testid="bulk-append">
               기존 명단에 추가
             </button>
-            <button className="btn" disabled={!parsed.entries.length} onClick={() => doImport('replace')}>
+            <button className="btn" disabled={!parsed.entries.length || !!invalid} onClick={() => doImport('replace')}>
               명단 교체
             </button>
           </div>
