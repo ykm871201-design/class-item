@@ -214,9 +214,11 @@ await check('칠판 테마 전환과 학생 화면 공개 시점, 삽화 파일 
     await board.waitFor({ timeout: 3000 });
     await board.evaluate(async el => {
       const image = new Image();
-      const bg = getComputedStyle(el, el.dataset.scene === 'chick' ? '::before' : null).backgroundImage;
-      image.src = bg.slice(5, -2);
+      const art = getComputedStyle(el, el.dataset.scene === 'chick' ? '::after' : '::before');
+      image.src = art.backgroundImage.slice(5, -2);
       await image.decode();
+      // 삽화는 글씨 뒤에 옅게만 (학생 시선이 글씨보다 그림으로 가지 않게)
+      if (!(Number(art.opacity) <= 0.3) || art.zIndex !== '-1') throw new Error('삽화가 진함: ' + art.opacity + ' / ' + art.zIndex);
     });
     const overflow = await board.locator('.st-board-text').evaluate(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
     assert(!overflow, scene + ' 칠판 글자 영역 초과');

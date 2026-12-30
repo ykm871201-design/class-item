@@ -1,23 +1,22 @@
-/* 학생 화면, 편집기, 테마 선택에 같은 로컬 삽화를 사용한다. */
-.board-scene {
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  background-image: var(--art, none);
+/* 학생 화면, 편집기, 테마 선택에 같은 로컬 삽화를 사용한다.
+   삽화는 글씨 뒤의 옅은 층(::before, 병아리는 ::after)에만 그려 글씨보다 먼저 눈에 띄지 않게 한다. */
+.board-scene { position: relative; isolation: isolate; --fade: 0.3; }
+.board-scene::before, .board-scene[data-scene="chick"]::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: center / 100% 100% no-repeat var(--art, none); opacity: var(--fade);
 }
-.board-scene[data-scene="sky"] { --art: url('../../assets/themes/sky.svg'); }
-.board-scene[data-scene="forest"] { --art: url('../../assets/themes/forest.png'); }
-.board-scene[data-scene="night"] { --art: url('../../assets/themes/night.png'); }
-.board-scene[data-scene="chick"] {
-  --art: url('../../assets/themes/doodle.svg');
-  position: relative;
-}
-.board-scene[data-scene="chick"]::before {
-  content: ''; position: absolute; inset: 7% 1% 4% 61%; pointer-events: none;
+.board-scene[data-scene="sky"] { --art: url('../../assets/themes/sky.svg'); --fade: 0.2; }
+.board-scene[data-scene="forest"] { --art: url('../../assets/themes/forest.png'); --fade: 0.15; }
+.board-scene[data-scene="night"] { --art: url('../../assets/themes/night.png'); --fade: 0.25; }
+/* 밤하늘 그림의 검은 부분은 빼고 빛만 은은하게 더한다 */
+.board-scene[data-scene="night"]::before { mix-blend-mode: screen; }
+.board-scene[data-scene="chick"] { --art: url('../../assets/themes/doodle.svg'); --fade: 0.15; }
+.board-scene[data-scene="chick"]::after {
+  inset: 7% 1% 4% 61%;
   background: center / contain no-repeat url('../../assets/themes/chick.png');
 }
-.split-scene { background-blend-mode: soft-light; }
-.split-scene[data-scene="chick"]::before { opacity: .08; }
+/* 타이머와 함께 볼 때는 글씨가 그림 위까지 오므로 더 옅게 */
+.split-scene::before, .split-scene[data-scene="chick"]::after { opacity: calc(var(--fade) * 0.45); }
 
 /* 교사용 공통 화면 */
 .t-app {
@@ -89,7 +88,8 @@
 .scene-list button:is(:hover,[aria-pressed="true"]) { border-color: var(--brand); color: var(--brand); background: var(--tint); }
 .scene-list button[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--brand); }
 .scene-list .board-scene { width: 36px; height: 27px; border-radius: 6px; box-shadow: inset 0 0 0 1px #10152c0c; }
-.scene-list [data-scene="chick"]::before { inset: 0; }
+.scene-list .board-scene { --fade: 0.75; }
+.scene-list [data-scene="chick"]::after { inset: 0; }
 .board-page .board-composer { padding: 12px 15px 14px; }
 .board-tools { gap: 7px; margin-bottom: 12px; }
 .board-tools .btn { min-height: 34px; justify-content: center; padding: 6px 9px; }

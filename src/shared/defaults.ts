@@ -158,13 +158,15 @@ function normBoard(v: unknown): BoardStyle {
   const d = defaultBoard();
   if (!isObj(v)) return d;
   const fresh = v.theme == null && v.color === '#1f2328' && v.bg === '#ffffff' && !v.text;
+  const theme = fresh ? 'sky' : isBoardTheme(v.theme) ? v.theme : 'plain';
   return {
     text: str(v.text, ''),
     fontSize: clamp(num(v.fontSize, d.fontSize), 3, 40),
     // 이전 버전에서 지정한 단색 배경과 글자색은 그대로 둔다.
-    theme: fresh ? 'sky' : isBoardTheme(v.theme) ? v.theme : 'plain',
+    theme,
     color: fresh ? d.color : color(v.color, d.color),
-    bg: fresh ? d.bg : color(v.bg, d.bg),
+    // 그림 테마의 바탕색은 테마가 정한다 (바탕색을 바꾼 버전에서도 저장된 칠판이 새 색을 쓰도록)
+    bg: theme !== 'plain' ? SCENES[theme].bg : color(v.bg, d.bg),
     align: v.align === 'left' ? 'left' : 'center',
     vAlign: v.vAlign === 'top' || v.vAlign === 'bottom' ? v.vAlign : 'middle',
     bold: bool(v.bold, d.bold),

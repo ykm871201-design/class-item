@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Controller, type Ports } from '../src/main/controller';
 import { defaultData, normalizeData } from '../src/shared/defaults';
+import { SCENES } from '../src/shared/boardThemes';
 
 function make() {
   const shown: string[] = [];
@@ -45,6 +46,9 @@ describe('칠판 테마', () => {
     const upgraded = normalizeData({ ...defaultData(), boardDraft: legacy, boardPublished: { ...legacy, theme: 'unknown' } });
     expect(upgraded.boardDraft).toMatchObject({ ...legacy, theme: 'plain' });
     expect(upgraded.boardPublished).toMatchObject({ ...legacy, theme: 'plain' });
+    // 그림 테마는 저장된 예전 바탕색 대신 지금 테마의 바탕색을 쓰고, 고른 글자색은 유지한다
+    const scene = normalizeData({ ...defaultData(), boardDraft: { ...legacy, theme: 'chick', bg: '#fff2b6', color: '#bb2543' } });
+    expect(scene.boardDraft).toMatchObject({ theme: 'chick', bg: SCENES.chick.bg, color: '#bb2543' });
     expect(normalizeData(upgraded).boardDraft).toEqual(upgraded.boardDraft);
   });
 });
