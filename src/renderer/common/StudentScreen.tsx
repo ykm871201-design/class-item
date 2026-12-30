@@ -380,16 +380,29 @@ function BigClock({ w, now }: { w: StudentWidgetView; now: number }) {
   );
 }
 
+/** 과목마다 파스텔 색 번호(0~7). 주간 시간표에 나오는 순서대로 정해 오늘·이번 주 시간표가 같은 색을 쓴다 */
+function subjectTints(timetable: string[][], count: number): Map<string, number> {
+  const names = new Map<string, number>();
+  for (let no = 0; no < count; no++)
+    for (const day of timetable) {
+      const name = day[no]?.trim();
+      if (name && !names.has(name)) names.set(name, names.size % 8);
+    }
+  return names;
+}
+const tintClass = (tints: Map<string, number>, name?: string) => (name?.trim() ? ` tint-${tints.get(name.trim())}` : '');
+
 function TodayTimetable({ w, now }: { w: StudentWidgetView; now: number }) {
   const d = new Date(now);
   const dow = d.getDay();
   const p = periodNow(w.periods, d);
   const slots = buildPeriods(w.periods).filter((x) => x.kind === 'class');
   if (dow === 0 || dow === 6) return <div className="sw-muted">주말입니다</div>;
+  const tints = subjectTints(w.timetable, w.periods.count);
   return (
     <div className="sw-today">
       {slots.map((s) => (
-        <div key={s.no} className={`sw-today-item${p.current?.kind === 'class' && p.current.no === s.no ? ' cur' : ''}`}>
+        <div key={s.no} className={`sw-today-item${tintClass(tints, w.timetable[dow - 1]?.[s.no - 1])}${p.current?.kind === 'class' && p.current.no === s.no ? ' cur' : ''}`}>
           <span className="no">{s.no}</span>
           <FitText className="subj" text={w.timetable[dow - 1]?.[s.no - 1] || '—'} ratio={0.62} />
         </div>
@@ -403,6 +416,7 @@ function WeekTimetable({ w, now }: { w: StudentWidgetView; now: number }) {
   const today = d.getDay() - 1;
   const p = periodNow(w.periods, d);
   const count = w.periods.count;
+  const tints = subjectTints(w.timetable, count);
   // 칸 높이에 맞춰 줄 높이가 늘고 줄도록 격자로 (현재 시각 칸이 생겨도 마지막 교시까지 다 보이게)
   return (
     <div className="sw-tt" style={{ gridTemplateRows: `auto repeat(${count}, minmax(0, 1fr))`, ['--rows' as any]: count + 1 }}>
@@ -417,8 +431,8 @@ function WeekTimetable({ w, now }: { w: StudentWidgetView; now: number }) {
           {no + 1}
         </span>,
         ...[0, 1, 2, 3, 4].map((day) => (
-          <div key={`${no}-${day}`} className={`sw-tt-cell${w.timetable[day]?.[no] ? ' filled' : ''}${day === today && p.current?.kind === 'class' && p.current.no === no + 1 ? ' cur' : ''}`}>
-            <FitText text={w.timetable[day]?.[no] ?? ''} ratio={0.62} />
+          <div key={`${no}-${day}`} className={`sw-tt-cell${tintClass(tints, w.timetable[day]?.[no])}${day === today && p.current?.kind === 'class' && p.current.no === no + 1 ? ' cur' : ''}`}>
+            <FitText text={w.timetable[day]?.[no] ?? ''} ratio={0.74} />
           </div>
         )),
       ])}
@@ -439,8 +453,11 @@ function MiniCalendar({ now, holidays }: { now: number; holidays: boolean }) {
   const holidayText = [...hol].filter(([k]) => k.startsWith(`${y}-${pad2(m + 1)}`)).map(([k, n]) => `${Number(k.slice(8))}일 ${n}`);
   return (
     <div className="sw-cal" data-testid="sw-calendar">
-      <div className="sw-head">
-        {y}년 {m + 1}월
+      <div className="sw-head sw-cal-head">
+        <span>
+          {y}년 {m + 1}월
+        </span>
+        {holidayText.length > 0 && <span className="sw-cal-hol">{holidayText.join(' · ')}</span>}
       </div>
       <div className="sw-cal-grid">
         {WEEKDAY_KO.map((x, i) => (
@@ -457,7 +474,6 @@ function MiniCalendar({ now, holidays }: { now: number; holidays: boolean }) {
           );
         })}
       </div>
-      {holidayText.length > 0 && <div className="sw-cal-hol">{holidayText.join(' · ')}</div>}
     </div>
   );
 }
