@@ -1,3 +1,5 @@
+import { Icon, type IconName } from './Icon';
+import { QuickTimer } from './QuickTimer';
 import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FullState, SoundId } from '../../shared/types';
@@ -18,16 +20,16 @@ import { SettingsTab } from './SettingsTab';
 import { WidgetTab } from './WidgetTab';
 
 type Tab = 'board' | 'timer' | 'schedule' | 'seating' | 'picker' | 'election' | 'roster' | 'widget' | 'settings';
-const TABS: { id: Tab; label: string; ico: string }[] = [
-  { id: 'board', label: '칠판', ico: '📝' },
-  { id: 'timer', label: '타이머', ico: '⏱️' },
-  { id: 'schedule', label: '예약', ico: '⏰' },
-  { id: 'seating', label: '자리 배치', ico: '🪑' },
-  { id: 'picker', label: '발표 뽑기', ico: '🎯' },
-  { id: 'election', label: '임원 선거', ico: '🗳️' },
-  { id: 'roster', label: '학생 명단', ico: '👥' },
-  { id: 'widget', label: '위젯', ico: '🗓️' },
-  { id: 'settings', label: '설정', ico: '⚙️' },
+const TABS: { id: Tab; label: string; ico: IconName }[] = [
+  { id: 'board', label: '칠판', ico: 'board' },
+  { id: 'timer', label: '타이머', ico: 'clock' },
+  { id: 'schedule', label: '예약', ico: 'bell' },
+  { id: 'seating', label: '자리 배치', ico: 'grid' },
+  { id: 'picker', label: '발표 뽑기', ico: 'pick' },
+  { id: 'election', label: '임원 선거', ico: 'vote' },
+  { id: 'roster', label: '학생 명단', ico: 'users' },
+  { id: 'widget', label: '위젯', ico: 'widget' },
+  { id: 'settings', label: '설정', ico: 'set' },
 ];
 
 function App() {
@@ -78,14 +80,14 @@ function App() {
   if (!state) return <div style={{ padding: 40 }}>불러오는 중…</div>;
   return (
     <StateCtx.Provider value={state}>
-      <div className="t-app">
+      <div className="t-app" data-theme={state.data.boardDraft.theme} data-page={tab}>
         <TopBar setTab={setTab} />
         <div><TimerFinishedBanner /></div>
         <div className="t-body">
           <nav className="t-nav" aria-label="교실 도구">
             {TABS.map((t) => (
               <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)} data-tab={t.id}>
-                <span className="ico" aria-hidden="true">{t.ico}</span>
+                <Icon name={t.ico} />
                 {t.label}
                 {t.id === 'schedule' && <UnreadBadge />}
                 {t.id === 'settings' && state.runtime.update.status === 'available' && <span className="badge" title="새 버전이 있습니다">새 버전</span>}
@@ -103,7 +105,7 @@ function App() {
             {tab === 'widget' && <WidgetTab />}
             {tab === 'settings' && <SettingsTab />}
           </main>
-          <SidePanel setTab={setTab} />
+          <SidePanel setTab={setTab} boardOpen={tab === 'board'} />
         </div>
         <Toasts />
       </div>
@@ -153,7 +155,7 @@ function TopBar({ setTab }: { setTab: (t: Tab) => void }) {
   const studentText = sw.mode === 'preview' && sw.visible ? '미리보기 창 표시 중' : !sw.displayAvailable ? '학생용 디스플레이 없음' : sw.visible ? `표시 중 · ${sw.displayLabel}` : `숨김 · ${sw.displayLabel}`;
   return (
     <header className="t-top">
-      <span className="brand">교실 도구</span>
+      <span className="brand"><span className="brand-mark"><Icon name="book" /></span>교실 도구</span>
       <select value={data.currentClassId ?? ''} onChange={(e) => act('class/select', { id: e.target.value })} title="현재 학급" data-testid="class-select">
         {data.classes.map((c) => (
           <option key={c.id} value={c.id}>
@@ -187,7 +189,7 @@ function TopBar({ setTab }: { setTab: (t: Tab) => void }) {
   );
 }
 
-function SidePanel({ setTab }: { setTab: (t: Tab) => void }) {
+function SidePanel({ setTab, boardOpen }: { setTab: (t: Tab) => void; boardOpen: boolean }) {
   const s = useAppState();
   const { studentView: v, runtime, data } = s;
   const cls = data.classes.find((c) => c.id === data.currentClassId);
@@ -199,7 +201,7 @@ function SidePanel({ setTab }: { setTab: (t: Tab) => void }) {
   const sw = runtime.studentWindow;
   return (
     <aside className="t-side">
-      <h3>학생 화면 미리보기</h3>
+      <h3><Icon name="tv" />학생 화면 미리보기</h3>
       <div className="t-preview" data-testid="teacher-preview">
         <ScaledStudentScreen view={v} />
       </div>
@@ -212,7 +214,7 @@ function SidePanel({ setTab }: { setTab: (t: Tab) => void }) {
           학생 화면이 이 모니터를 덮고 있으면, 학생 화면에서 <b>Esc</b> 키를 누르면 숨겨지고 이 창으로 돌아옵니다.
         </div>
       )}
-      <div className="row">
+      <div className="row view-controls">
         <button className="btn" onClick={() => act('student/base', { base: 'board', dismissTimer: true })}>
           칠판 보이기
         </button>
@@ -257,6 +259,7 @@ function SidePanel({ setTab }: { setTab: (t: Tab) => void }) {
           </div>
         </div>
       )}
+      {boardOpen && <QuickTimer onDetails={() => setTab('timer')} />}
       {runtime.notices.map((n) => (
         <div key={n.id} className={`alert ${n.level === 'error' ? 'err' : n.level === 'warn' ? 'warn' : 'info'}`}>
           {n.message}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Controller, type Ports } from '../src/main/controller';
-import { defaultData } from '../src/shared/defaults';
+import { defaultData, normalizeData } from '../src/shared/defaults';
 
 function make() {
   const shown: string[] = [];
@@ -19,6 +19,35 @@ function make() {
   const ctl = new Controller(defaultData(), ports, { userDataPath: '', appVersion: 'test' });
   return { ctl, shown };
 }
+
+describe('칠판 테마', () => {
+  it('편집본과 공개본을 따로 보관하고 실시간 반영 상태를 따른다', () => {
+    const { ctl } = make();
+    expect(ctl.studentView().board.theme).toBe('sky');
+    ctl.dispatch({ type: 'board/updateDraft', patch: { theme: 'forest', bg: '#fff2cc', color: '#173f2d' } });
+    expect(ctl.studentView().board.theme).toBe('sky');
+    const saved = normalizeData(ctl.data);
+    expect(saved.boardDraft.theme).toBe('forest');
+    expect(saved.boardPublished.theme).toBe('sky');
+    ctl.dispatch({ type: 'board/publish' });
+    expect(ctl.studentView().board.theme).toBe('forest');
+    ctl.dispatch({ type: 'board/setLive', value: true });
+    ctl.dispatch({ type: 'board/updateDraft', patch: { theme: 'chick', bg: '#fff2b6', color: '#383054' } });
+    expect(ctl.studentView().board.theme).toBe('chick');
+    ctl.dispatch({ type: 'board/updateDraft', patch: { theme: 'constructor' } });
+    expect(ctl.studentView().board.theme).toBe('chick');
+    ctl.dispatch({ type: 'board/updateDraft', patch: { bg: '#211144' } });
+    expect(ctl.studentView().board).toMatchObject({ theme: 'plain', bg: '#211144' });
+  });
+
+  it('구버전 칠판의 문구와 색을 보존하고 미등록 테마는 단색으로 처리한다', () => {
+    const legacy = { text: '수업 준비', bg: '#121521', color: '#fffaaa' };
+    const upgraded = normalizeData({ ...defaultData(), boardDraft: legacy, boardPublished: { ...legacy, theme: 'unknown' } });
+    expect(upgraded.boardDraft).toMatchObject({ ...legacy, theme: 'plain' });
+    expect(upgraded.boardPublished).toMatchObject({ ...legacy, theme: 'plain' });
+    expect(normalizeData(upgraded).boardDraft).toEqual(upgraded.boardDraft);
+  });
+});
 
 describe('칠판 실시간 반영', () => {
   it('꺼져 있으면 입력해도 학생 화면(공개본)은 그대로', () => {

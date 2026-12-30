@@ -202,6 +202,28 @@ await check('학생 화면에 표시 → TV 디스플레이에 칠판 표시', a
   await sw.screenshot({ path: path.join(shots, '01-student-board.png') });
 });
 
+await check('칠판 테마 전환과 학생 화면 공개 시점, 삽화 파일 확인', async () => {
+  const sw = await studentWin(app);
+  let previous = 'sky';
+  for (const scene of ['forest', 'night', 'chick', 'sky']) {
+    await teacher.click('[data-choice=' + scene + ']');
+    await teacher.waitForSelector('.board-canvas[data-scene=' + scene + ']');
+    assert(await sw.locator('.st-board[data-scene=' + previous + ']').count(), '공개 전 테마가 바뀜');
+    await teacher.click('[data-testid=board-publish]');
+    const board = sw.locator('.st-board[data-scene=' + scene + ']');
+    await board.waitFor({ timeout: 3000 });
+    await board.evaluate(async el => {
+      const image = new Image();
+      const bg = getComputedStyle(el, el.dataset.scene === 'chick' ? '::before' : null).backgroundImage;
+      image.src = bg.slice(5, -2);
+      await image.decode();
+    });
+    const overflow = await board.locator('.st-board-text').evaluate(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+    assert(!overflow, scene + ' 칠판 글자 영역 초과');
+    previous = scene;
+  }
+});
+
 await check('칠판 세로 정렬: 위쪽·가운데·아래쪽', async () => {
   await teacher.click('[data-tab=board]');
   await dispatch(app, { type: 'board/updateDraft', patch: { text: '짧은 문장', autoFit: false, fontSize: 10 } });
