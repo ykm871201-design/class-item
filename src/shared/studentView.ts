@@ -5,7 +5,9 @@ import { displayNames } from './roster';
 import { allSeats, columnGaps, disabledList, seatColumns, totalRows } from './seating';
 
 export function boardView(b: BoardStyle): StudentBoardView {
-  return { theme: b.theme, font: b.font, text: b.text, fontSize: b.fontSize, color: b.color, bg: b.bg, align: b.align, vAlign: b.vAlign ?? 'middle', bold: b.bold, autoFit: b.autoFit };
+  const scene = b.theme;
+  const value = scene && scene !== 'plain' ? b.artTransparency?.[scene] : undefined;
+  return { theme: scene, artTransparency: scene && value !== undefined ? { [scene]: value } : {}, font: b.font, text: b.text, fontSize: b.fontSize, color: b.color, bg: b.bg, align: b.align, vAlign: b.vAlign ?? 'middle', bold: b.bold, autoFit: b.autoFit };
 }
 
 export function seatingView(cls: ClassRoom, result: SeatingResult, reveal: { revealId: string; animate: boolean; startedAt: number }): StudentSeatingView {

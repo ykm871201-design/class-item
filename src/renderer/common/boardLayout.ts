@@ -1,4 +1,11 @@
-import type { BoardTheme } from '../../shared/boardThemes';
+import { SCENES, type ArtTransparency, type BoardTheme } from '../../shared/boardThemes';
+
+// 글자와 바탕색은 그대로 두고 그림 레이어에만 적용한다.
+export function boardArtStyle({ theme, artTransparency }: { theme?: BoardTheme; artTransparency?: ArtTransparency }) {
+  if (!theme || theme === 'plain') return {};
+  const transparency = artTransparency?.[theme] ?? SCENES[theme].transparency;
+  return { '--fade': (100 - transparency) / 100 };
+}
 
 // 삽화가 있는 가장자리를 제외하고 같은 영역에서 글자 크기와 배치를 계산한다.
 export function boardLayout(theme: BoardTheme | undefined, w: number, h: number) {

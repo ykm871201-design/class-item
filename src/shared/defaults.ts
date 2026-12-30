@@ -1,4 +1,4 @@
-import { isBoardTheme, SCENES } from './boardThemes';
+import { isBoardTheme, normalizeArtTransparency, SCENES } from './boardThemes';
 import { DEFAULT_UI_FONT, isBoardFont, isUiFont } from './fonts';
 // 기본값과 저장 데이터 정규화·가져오기 검증
 import type { AppData, BoardStyle, Election, ElectionCandidate, ClassRoom, PickerConfig, Schedule, SeatingConfig, SeatLayout, Settings, SoundId, Student, StudentCardId, WidgetCardId, WidgetData } from './types';
@@ -27,7 +27,7 @@ export const SOUNDS: { id: SoundId; name: string }[] = [
 ];
 
 export function defaultBoard(): BoardStyle {
-  return { text: '', fontSize: 14, theme: 'sky', font: 'theme', color: SCENES.sky.color, bg: SCENES.sky.bg, align: 'center', vAlign: 'middle', bold: true, autoFit: true };
+  return { text: '', fontSize: 14, theme: 'sky', artTransparency: {}, font: 'theme', color: SCENES.sky.color, bg: SCENES.sky.bg, align: 'center', vAlign: 'middle', bold: true, autoFit: true };
 }
 
 export function defaultSettings(): Settings {
@@ -167,6 +167,7 @@ function normBoard(v: unknown): BoardStyle {
     fontSize: clamp(num(v.fontSize, d.fontSize), 3, 40),
     // 이전 버전에서 지정한 단색 배경과 글자색은 그대로 둔다.
     theme,
+    artTransparency: normalizeArtTransparency(v.artTransparency),
     font: isBoardFont(v.font) ? v.font : 'theme',
     color: fresh ? d.color : color(v.color, d.color),
     // 그림 테마의 바탕색은 테마가 정한다 (바탕색을 바꾼 버전에서도 저장된 칠판이 새 색을 쓰도록)

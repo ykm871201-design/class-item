@@ -22,6 +22,34 @@ function make() {
 }
 
 describe('칠판 테마', () => {
+  it('그림 투명도를 테마별로 저장하고 현재 테마의 공개된 값만 학생에게 보낸다', () => {
+    const { ctl } = make();
+    const artTransparency = { winter: 35, forest: 100, sky: 0 };
+    ctl.dispatch({ type: 'board/updateDraft', patch: { theme: 'winter', artTransparency } });
+    expect(ctl.studentView().board.artTransparency).toEqual({});
+    const saved = normalizeData(JSON.parse(JSON.stringify(ctl.data)));
+    expect(saved.boardDraft.artTransparency).toEqual(artTransparency);
+    expect(saved.boardPublished.artTransparency).toEqual({});
+    ctl.dispatch({ type: 'board/publish' });
+    expect(ctl.studentView().board.artTransparency).toEqual({ winter: 35 });
+    ctl.dispatch({ type: 'board/setLive', value: true });
+    ctl.dispatch({ type: 'board/updateDraft', patch: { theme: 'sky' } });
+    expect(ctl.studentView().board.artTransparency).toEqual({ sky: 0 });
+    ctl.dispatch({ type: 'board/updateDraft', patch: { theme: 'forest' } });
+    expect(ctl.studentView().board.artTransparency).toEqual({ forest: 100 });
+    ctl.dispatch({ type: 'board/updateDraft', patch: { bg: '#ffffff' } });
+    expect(ctl.studentView().board.artTransparency).toEqual({});
+  });
+
+  it('예전 칠판은 기본 투명도를 쓰고 범위 밖의 값이나 잘못된 설정을 정리한다', () => {
+    const old = defaultData();
+    delete old.boardDraft.artTransparency;
+    expect(normalizeData(old).boardDraft.artTransparency).toEqual({});
+    const artTransparency = { winter: 60, sky: -5, forest: 115, chick: 32.8, night: 'none', unknown: 1 };
+    const updated = normalizeData({ ...old, boardDraft: { ...old.boardDraft, artTransparency } });
+    expect(updated.boardDraft.artTransparency).toEqual({ sky: 0, forest: 100, chick: 33 });
+  });
+
   it('겨울 칠판과 직접 고른 글꼴을 저장하고 학생 위젯 테마는 그대로 둔다', () => {
     const { ctl } = make();
     const { bg, color } = SCENES.winter;

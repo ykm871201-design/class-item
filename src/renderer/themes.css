@@ -5,16 +5,16 @@
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: center / 100% 100% no-repeat var(--art, none); opacity: var(--fade);
 }
-.board-scene[data-scene="sky"] { --art: url('../../assets/themes/sky.svg'); --fade: 0.2; }
+.board-scene[data-scene="sky"] { --art: url('../../assets/themes/sky.svg'); }
 .board-scene[data-scene="winter"] {
-  --art: url('../../assets/themes/winter.svg'); --fade: 0.3;
+  --art: url('../../assets/themes/winter.svg');
   background-image: linear-gradient(#dceef9, transparent 30%, transparent 72%, #e0f0ee);
 }
-.board-scene[data-scene="forest"] { --art: url('../../assets/themes/forest.png'); --fade: 0.15; }
-.board-scene[data-scene="night"] { --art: url('../../assets/themes/night.png'); --fade: 0.25; }
+.board-scene[data-scene="forest"] { --art: url('../../assets/themes/forest.png'); }
+.board-scene[data-scene="night"] { --art: url('../../assets/themes/night.png'); }
 /* 밤하늘 그림의 검은 부분은 빼고 빛만 은은하게 더한다 */
 .board-scene[data-scene="night"]::before { mix-blend-mode: screen; }
-.board-scene[data-scene="chick"] { --art: url('../../assets/themes/doodle.svg'); --fade: 0.15; }
+.board-scene[data-scene="chick"] { --art: url('../../assets/themes/doodle.svg'); }
 .board-scene[data-scene="chick"]::after {
   inset: 7% 1% 4% 61%;
   background: center / contain no-repeat url('../../assets/themes/chick.png');
@@ -120,6 +120,10 @@
 .board-tools .swatch { width: 21px; height: 21px; border: 1px solid #0001; border-radius: 50%; }
 .board-tools .swatch.on { outline: 2px solid var(--brand); outline-offset: 2px; }
 .erase-board { margin-left: auto; }
+.art-transparency { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+.art-transparency span { color: var(--sub); font-size: 12px; font-weight: 500; }
+.art-transparency input { flex: 1; min-width: 40px; margin: 0; cursor: pointer; }
+.art-transparency output { color: var(--brand); width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .board-canvas { cursor: text; display: flex; flex-direction: column; height: clamp(202px, min(39vh, 48cqw), 460px); border-radius: 12px; container-type: inline-size; }
 .board-canvas:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .board-canvas .board-editor {

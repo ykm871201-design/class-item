@@ -1,4 +1,4 @@
-import type { BoardTheme } from './boardThemes';
+import type { ArtTransparency, BoardTheme } from './boardThemes';
 import type { BoardFont, UiFont } from './fonts';
 // 앱 전체에서 공유하는 데이터 타입 정의
 
@@ -108,6 +108,7 @@ export type VerticalAlign = 'top' | 'middle' | 'bottom';
 
 export interface BoardStyle {
   theme?: BoardTheme;
+  artTransparency?: ArtTransparency;
   font?: BoardFont;
   text: string;
   fontSize: number; // 화면 높이 대비 % (예: 12 = 화면 높이의 12%)
@@ -543,6 +544,7 @@ export interface StudentTimerView {
 
 export interface StudentBoardView {
   theme?: BoardTheme;
+  artTransparency?: ArtTransparency;
   font?: BoardFont;
   text: string;
   fontSize: number;

@@ -1,4 +1,4 @@
-import { isBoardTheme } from '../shared/boardThemes';
+import { isBoardTheme, normalizeArtTransparency } from '../shared/boardThemes';
 import { isBoardFont, isUiFont } from '../shared/fonts';
 // 앱 상태의 단일 원본. 교사 화면의 모든 동작은 dispatch()를 거친다.
 import type { AppData, ClassRoom, FullState, Notice, Runtime, Schedule, ScheduleLogEntry, SeatLayout, SeatingResult, StudentView, TimerDisplayMode } from '../shared/types';
@@ -898,6 +898,7 @@ function sanitizeBoardPatch(p: any) {
   if (typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color)) out.color = p.color;
   if (typeof p.bg === 'string' && /^#[0-9a-f]{6}$/i.test(p.bg)) out.bg = p.bg;
   if (isBoardFont(p.font)) out.font = p.font;
+  if (p.artTransparency && typeof p.artTransparency === 'object') out.artTransparency = normalizeArtTransparency(p.artTransparency);
   if (isBoardTheme(p.theme)) out.theme = p.theme;
   else if (out.bg) out.theme = 'plain';
   if (p.align === 'left' || p.align === 'center') out.align = p.align;

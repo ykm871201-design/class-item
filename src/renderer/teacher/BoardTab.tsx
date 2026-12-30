@@ -1,4 +1,5 @@
 import { SCENES, type Scene } from '../../shared/boardThemes';
+import { boardView } from '../../shared/studentView';
 import { BOARD_FONTS, fontStack } from '../../shared/fonts';
 import { Icon } from './Icon';
 import { BoardEditor } from './BoardEditor';
@@ -47,6 +48,11 @@ export function BoardTab() {
   useEffect(() => () => void flush(), []); // 탭을 떠날 때 저장
 
   const patch = (p: Partial<BoardStyle>) => act('board/updateDraft', { patch: p });
+  const scene = d.theme && d.theme !== 'plain' ? d.theme : null;
+  const transparency = scene ? d.artTransparency?.[scene] ?? SCENES[scene].transparency : 0;
+  const setTransparency = (value: number) => {
+    if (scene) void patch({ artTransparency: { ...d.artTransparency, [scene]: value } });
+  };
   const toggleLive = async () => {
     await flush();
     await act('board/setLive', { value: !live }, live ? '실시간 반영을 껐습니다. 이제 ‘학생 화면에 표시’를 눌러야 반영됩니다.' : '실시간 반영을 켰습니다.');
@@ -66,9 +72,8 @@ export function BoardTab() {
   };
 
   const draftLive = useMemo<BoardStyle>(() => ({ ...d, text }), [d, text]);
-  const pub = data.boardPublished;
-  const differs = JSON.stringify(draftLive) !== JSON.stringify(pub);
-  const draftView: StudentView = { base: 'board', board: draftLive, seating: null, picker: null, timer: null };
+  const draftView: StudentView = { base: 'board', board: boardView(draftLive), seating: null, picker: null, timer: null };
+  const differs = JSON.stringify(draftView.board) !== JSON.stringify(boardView(data.boardPublished));
   const fullTimer = studentView.timer?.mode === 'full';
   const showingBoard = !fullTimer && (studentView.timer?.mode === 'split' || studentView.base === 'board' ||
     (studentView.base === 'widget' && data.studentWidgetMain === 'board'));
@@ -125,6 +130,18 @@ export function BoardTab() {
                 </button>
               );
             })}
+          </div>
+        )}
+        {scene && (
+          <div className="art-transparency">
+            <label htmlFor="board-transparency">그림 투명도</label>
+            <span>진하게</span>
+            <input id="board-transparency" type="range" min={0} max={100} value={transparency}
+              aria-valuetext={`${transparency}%`} onChange={e => setTransparency(e.target.valueAsNumber)} />
+            <span>연하게</span>
+            <output htmlFor="board-transparency">{transparency}%</output>
+            <button className="btn sm" disabled={transparency === SCENES[scene].transparency}
+              onClick={() => setTransparency(SCENES[scene].transparency)}>기본값</button>
           </div>
         )}
         <BoardEditor board={draftLive} onText={onText} flush={() => void flush()} />

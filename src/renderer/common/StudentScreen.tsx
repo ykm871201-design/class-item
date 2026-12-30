@@ -1,4 +1,4 @@
-import { boardLayout } from './boardLayout';
+import { boardArtStyle, boardLayout } from './boardLayout';
 import { boardFontStack } from '../../shared/fonts';
 // 학생 화면 렌더링 (학생 창과 교사용 미리보기가 같은 코드를 사용)
 // 입력은 StudentView 뿐이며, 고정 자리 등 교사용 정보는 애초에 전달되지 않는다.
@@ -46,7 +46,7 @@ function BoardArea({ board, w, h, refH }: { board: StudentBoardView; w: number; 
   const fv = useFontVersion();
   const px = useMemo(() => boardFontPx(board, innerW, innerH, refH), [board, innerW, innerH, refH, fv]);
   return (
-    <div className="st-board board-scene" data-scene={board.theme} style={{ backgroundColor: board.bg, color: board.color, fontFamily: boardFontStack(board.theme, board.font), padding, width: w, height: h }}>
+    <div className="st-board board-scene" data-scene={board.theme} style={{ ...boardArtStyle(board), backgroundColor: board.bg, color: board.color, fontFamily: boardFontStack(board.theme, board.font), padding, width: w, height: h }}>
       <div
         className="st-board-text"
         data-testid="board-text"
@@ -103,7 +103,7 @@ function LBoardArea({ board, w, h, cutW, cutH }: { board: StudentBoardView; w: n
     return fitLShape(board.text, { width: innerW, height: innerH, cutW: cw, cutH: ch }, max, { fontFamily: boardFontStack(board.theme, board.font), bold: board.bold, align: board.align, lineHeight: SPLIT_LINE_HEIGHT }, board.vAlign ?? 'middle');
   }, [board, innerW, innerH, cw, ch, h, fv]);
   return (
-    <div className="st-board board-scene split-scene" data-scene={board.theme} style={{ backgroundColor: board.bg, color: board.color, fontFamily: boardFontStack(board.theme, board.font), padding: pad, width: w, height: h }}>
+    <div className="st-board board-scene split-scene" data-scene={board.theme} style={{ ...boardArtStyle(board), backgroundColor: board.bg, color: board.color, fontFamily: boardFontStack(board.theme, board.font), padding: pad, width: w, height: h }}>
       <div className="st-lbox" style={{ width: innerW, height: innerH }}>
         <div style={{ float: 'right', width: 0, height: Math.max(0, innerH - ch) }} />
         <div style={{ float: 'right', clear: 'right', width: cw, height: ch }} data-testid="board-cut" />
